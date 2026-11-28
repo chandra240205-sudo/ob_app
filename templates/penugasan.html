@@ -1,32 +1,139 @@
 {% extends "base.html" %}
-{% block title %}Penugasan{% endblock %}
+{% block title %}Penugasan Ruangan{% endblock %}
 {% block isi %}
-<h1>Penugasan ruangan</h1>
-<p class="muted">Tentukan OB penanggung jawab tiap ruangan. Berlaku tetap sampai diubah.</p>
-<form method="get" class="inline card">
-  <div><label style="margin-top:0">Gedung</label><select name="gedung"><option value="">Semua</option>{% for x in daftar_gedung %}<option {{ 'selected' if x == gedung }}>{{ x }}</option>{% endfor %}</select></div>
-  <div><label style="margin-top:0">Lantai</label><select name="lantai"><option value="">Semua</option>{% for x in daftar_lantai %}<option {{ 'selected' if x == lantai }}>{{ x }}</option>{% endfor %}</select></div>
-  <button type="submit" class="sec">Saring</button>
-</form>
-<form method="post" class="card">
+
+<!-- Header Halaman -->
+<div class="mb-6">
+  <span class="text-xs font-bold uppercase tracking-wider text-[#0B6B88]">Manajemen Area</span>
+  <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight m-0 mt-0.5">Penugasan Ruangan OB</h1>
+  <p class="text-sm text-slate-500 m-0 mt-1">Tentukan petugas OB penanggung jawab untuk setiap ruangan. Penugasan
+    berlaku tetap sampai diubah.</p>
+</div>
+
+<!-- Filter Gedung & Lantai -->
+<div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 mb-5 shadow-sm">
+  <form method="get" class="flex flex-wrap items-end gap-3 m-0">
+    <div class="flex-1 min-w-[160px]">
+      <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Filter Gedung</label>
+      <select name="gedung" class="w-full font-semibold text-slate-800">
+        <option value="">Semua Gedung</option>
+        {% for x in daftar_gedung %}
+        <option value="{{ x }}" {{ 'selected' if x==gedung }}>{{ x }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="flex-1 min-w-[160px]">
+      <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Filter Lantai</label>
+      <select name="lantai" class="w-full font-semibold text-slate-800">
+        <option value="">Semua Lantai</option>
+        {% for x in daftar_lantai %}
+        <option value="{{ x }}" {{ 'selected' if x==lantai }}>{{ x }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button type="submit" class="!py-2.5 !px-5 text-xs font-bold rounded-xl">Saring Lokasi</button>
+      {% if gedung or lantai %}
+      <a href="{{ url_for('penugasan') }}"
+        class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+        Reset
+      </a>
+      {% endif %}
+    </div>
+  </form>
+</div>
+
+<!-- Form Penugasan -->
+<form method="post" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
   <input type="hidden" name="_csrf" value="{{ csrf_token }}">
-  <input type="hidden" name="gedung" value="{{ gedung }}"><input type="hidden" name="lantai" value="{{ lantai }}">
-  <div class="inline" style="margin-bottom:12px">
-    <div><label style="margin-top:0">Isi semua baris di bawah dengan</label>
-      <select id="semua"><option value="">(kosongkan)</option>{% for u in ob %}<option value="{{ u.id }}">{{ u.nama }}</option>{% endfor %}</select></div>
-    <button type="button" class="sec" onclick="document.querySelectorAll('select.p').forEach(s=>s.value=document.getElementById('semua').value)">Terapkan</button>
+  <input type="hidden" name="gedung" value="{{ gedung }}">
+  <input type="hidden" name="lantai" value="{{ lantai }}">
+
+  <!-- Bar Bulk Action -->
+  <div
+    class="p-4 sm:p-5 bg-cyan-50/70 border-b border-cyan-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div class="flex items-center gap-2.5">
+      <span
+        class="w-8 h-8 rounded-xl bg-[#0B6B88] text-white flex items-center justify-center text-xs font-bold shrink-0">⚡</span>
+      <div>
+        <div class="text-xs font-extrabold text-slate-900">Pengisian Massal (Cepat)</div>
+        <div class="text-[11px] text-slate-500">Terapkan satu petugas ke seluruh {{ lokasi|length }} ruangan yang tampil
+          di bawah</div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <select id="semua" class="!py-2 !px-3 text-xs font-semibold min-w-[180px]">
+        <option value="">-- Kosongkan Semua --</option>
+        {% for u in ob %}
+        <option value="{{ u.id }}">{{ u.nama }}</option>
+        {% endfor %}
+      </select>
+      <button type="button" class="sec !py-2 !px-3.5 text-xs font-bold !bg-white hover:!bg-slate-100 shrink-0"
+        onclick="document.querySelectorAll('select.p').forEach(s=>s.value=document.getElementById('semua').value)">
+        Terapkan
+      </button>
+    </div>
   </div>
-  <div class="scroll"><table class="tabel">
-    <tr><th>Ruangan</th><th>Jenis</th><th>OB</th></tr>
-    {% for l in lokasi %}
-    <tr>
-      <td>{{ l.nama }}<br><span class="muted">{{ l.gedung }} {{ l.lantai if l.lantai not in ('-', 'semua') }}</span></td>
-      <td class="muted">{{ l.jenis }}</td>
-      <td><select class="p" name="p_{{ l.id }}"><option value="">-</option>
-        {% for u in ob %}<option value="{{ u.id }}" {{ 'selected' if tugas.get(l.id) == u.id }}>{{ u.nama }}</option>{% endfor %}</select></td>
-    </tr>
-    {% endfor %}
-  </table></div>
-  <p><button type="submit">Simpan penugasan ({{ lokasi|length }} ruangan)</button></p>
+
+  <!-- Tabel Daftar Ruangan -->
+  <div class="overflow-x-auto">
+    <table class="!border-0 !rounded-none">
+      <thead>
+        <tr>
+          <th class="text-left">Nama Ruangan &amp; Area</th>
+          <th class="text-left">Kategori / Jenis</th>
+          <th class="text-left w-64">Petugas Penanggung Jawab</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for l in lokasi %}
+        {% set assigned_id = tugas.get(l.id) %}
+        <tr class="{{ 'bg-amber-50/40' if not assigned_id else '' }}">
+          <td>
+            <div class="font-bold text-slate-900">{{ l.nama }}</div>
+            <div class="text-xs text-slate-400 mt-0.5">
+              {{ l.gedung }}{% if l.lantai not in ('-', 'semua') %} &middot; Lantai {{ l.lantai }}{% endif %}
+            </div>
+          </td>
+          <td>
+            <span
+              class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 capitalize">
+              {{ l.jenis }}
+            </span>
+          </td>
+          <td>
+            <select
+              class="p w-full font-semibold {{ 'text-slate-800' if assigned_id else 'text-rose-600 !border-rose-300' }}"
+              name="p_{{ l.id }}">
+              <option value="">-- Belum Ditugaskan --</option>
+              {% for u in ob %}
+              <option value="{{ u.id }}" {{ 'selected' if assigned_id==u.id }}>{{ u.nama }}</option>
+              {% endfor %}
+            </select>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="3" class="text-center py-10 text-slate-400 text-sm">Tidak ada ruangan yang cocok dengan filter.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Footer Simpan -->
+  <div
+    class="p-4 sm:p-5 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <span class="text-xs text-slate-500">Menampilkan <strong>{{ lokasi|length }}</strong> ruangan pada filter
+      aktif</span>
+    <button type="submit" class="!py-2.5 !px-6 text-sm font-bold rounded-xl shadow-sm">
+      Simpan Penugasan ({{ lokasi|length }} Ruangan)
+    </button>
+  </div>
 </form>
+
 {% endblock %}

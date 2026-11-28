@@ -8,12 +8,8 @@ load_dotenv()
 SUPABASE_URL = os.getenv("SUPABASE_URL")
 SUPABASE_KEY = os.getenv("SUPABASE_KEY")
 
-if not SUPABASE_URL or not SUPABASE_KEY:
-    raise ValueError("Konfigurasi Supabase belum lengkap!")
-
-supabase: Client = create_client(
-    SUPABASE_URL,
-    SUPABASE_KEY
-)
-
-print("Supabase client berhasil dibuat!")
+supabase: Client | None = None
+if SUPABASE_URL and SUPABASE_KEY:
+    supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
+elif SUPABASE_URL or SUPABASE_KEY:
+    raise ValueError("SUPABASE_URL dan SUPABASE_KEY harus diatur bersama-sama.")

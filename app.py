@@ -15,7 +15,7 @@ from zoneinfo import ZoneInfo
 from flask import (Flask, abort, flash, g, jsonify, redirect, render_template, request,
                    send_from_directory, session, url_for)
 from PIL import Image, ImageOps
-from sqlalchemy import func
+from sqlalchemy import func, text
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from models import (Foto, Laporan, LaporanItem, Lokasi, Penugasan,
@@ -44,7 +44,7 @@ def _secret_key():
     if os.environ.get("OB_SECRET"):
         return os.environ["OB_SECRET"]
     if os.environ.get("VERCEL"):
-        return "kunci-rahasia-ob-app-itsb-2026-aman"
+        raise RuntimeError("Atur OB_SECRET di environment Vercel sebelum aplikasi dijalankan.")
     path = os.path.join(INSTANCE, "secret.key")
     if not os.path.exists(path):
         with open(path, "w") as f:
@@ -56,11 +56,15 @@ db_url = os.environ.get("DATABASE_URL")
 if db_url and db_url.startswith("postgres://"):
     db_url = db_url.replace("postgres://", "postgresql://", 1)
 
+engine_opts = {"pool_pre_ping": True}
+if db_url and db_url.startswith(("postgresql://", "postgres://")):
+    engine_opts["connect_args"] = {"prepare_threshold": None}
+
 app = Flask(__name__)
 app.config.update(
     SECRET_KEY=_secret_key(),
     SQLALCHEMY_DATABASE_URI=db_url or ("sqlite:///" + os.path.join(INSTANCE, "ob.db")),
-    SQLALCHEMY_ENGINE_OPTIONS={"pool_pre_ping": True},
+    SQLALCHEMY_ENGINE_OPTIONS=engine_opts,
     MAX_CONTENT_LENGTH=40 * 1024 * 1024,
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
@@ -74,6 +78,9 @@ if db_url:
 
 db.init_app(app)
 with app.app_context():
+    if db_url:
+        with db.engine.begin() as conn:
+            conn.execute(text("CREATE SCHEMA IF NOT EXISTS ob_app"))
     db.create_all()
 
 
@@ -213,6 +220,8 @@ def index():
 
 @app.route("/api/gedung", methods=["GET"])
 def api_gedung():
+    if supabase is None:
+        return jsonify({"success": False, "message": "Integrasi Supabase belum dikonfigurasi."}), 503
     try:
         response = (
             supabase
@@ -252,6 +261,13 @@ def login():
     return render_template("login.html")
 
 
+def id_form(name):
+    try:
+        return int(request.form.get(name, "0"))
+    except (TypeError, ValueError):
+        abort(400, f"Nilai form '{name}' tidak valid.")
+
+
 def buat_kode_pengguna():
     """Membuat kode unik pengguna otomatis berikutnya, misal U14, U15, dst."""
     semua_kode = [r[0] for r in db.session.query(User.kode).all() if r[0]]
@@ -285,12 +301,10 @@ def register():
             flash("Password dan konfirmasi password tidak sama.", "error")
         elif User.query.filter_by(username=username).first():
             flash(f"Username '{username}' sudah digunakan. Silakan gunakan username lain.", "error")
+        elif peran_pilihan not in ("client", "ob_cleaning", "ob_taman"):
+            flash("Peran yang dipilih tidak valid.", "error")
         else:
-            if peran_pilihan == "supervisor":
-                peran = "supervisor"
-                jabatan = "SPV"
-                divisi = "cleaning"
-            elif peran_pilihan == "client":
+            if peran_pilihan == "client":
                 peran = "client"
                 jabatan = "Client"
                 divisi = "umum"
@@ -585,7 +599,7 @@ def kelola_template():
                 db.session.commit()
                 flash("Butir checklist ditambahkan.", "ok")
         elif aksi in ("aktif", "frekuensi"):
-            t = db.get_or_404(Template, int(request.form.get("id", 0)))
+            t = db.get_or_404(Template, id_form("id"))
             if aksi == "aktif":
                 t.aktif = not t.aktif
             elif request.form.get("frekuensi") in ("harian", "mingguan", "bulanan"):
@@ -602,7 +616,7 @@ def kelola_template():
 @spv_wajib
 def kelola_pengguna():
     if request.method == "POST":
-        u = db.get_or_404(User, int(request.form.get("id", 0)))
+        u = db.get_or_404(User, id_form("id"))
         if u.id == g.user.id:
             flash("Tidak bisa mengubah akun sendiri di sini.", "error")
         elif request.form.get("aksi") == "reset":
@@ -623,7 +637,7 @@ def kelola_pengguna():
 def client_overview():
     lokasi_dipilih_id = request.args.get("lokasi_id", type=int)
     if request.method == "POST":
-        lok_id = int(request.form.get("lokasi_id", 0))
+        lok_id = id_form("lokasi_id")
         catatan = request.form.get("catatan", "").strip()
         lok = db.session.get(Lokasi, lok_id)
         if not lok:
@@ -688,7 +702,7 @@ def client_ruangan():
 @spv_wajib
 def daftar_request_spv():
     if request.method == "POST":
-        req_id = int(request.form.get("id", 0))
+        req_id = id_form("id")
         aksi = request.form.get("aksi")
         catatan_selesai = request.form.get("catatan_selesai", "").strip()
         req = db.get_or_404(RequestPembersihan, req_id)

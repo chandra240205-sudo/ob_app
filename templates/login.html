@@ -1,22 +1,275 @@
-{% extends "base.html" %}
-{% block title %}Masuk{% endblock %}
-{% block isi %}
-<div class="card" style="max-width:380px;margin:32px auto">
-  <div style="text-align:center;margin-bottom:8px">
-    <img src="{{ url_for('static', filename='logo.jpg') }}" alt="Logo" style="width:68px;height:68px;object-fit:cover;border-radius:14px;box-shadow:0 2px 6px rgba(0,0,0,0.15)">
+﻿<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Masuk — ITSB CLEAN</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+  </style>
+</head>
+
+<body class="min-h-screen bg-slate-50 text-slate-800 flex">
+
+  <!-- ================= PANEL KIRI: BRANDING & SILUET KAMPUS ITSB ================= -->
+  <div
+    class="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-[#0B6B88] via-[#084C61] to-[#0B1D2A] text-white p-12 flex-col justify-between relative overflow-hidden">
+
+    <!-- Cahaya Latar Lembut -->
+    <div class="absolute -top-24 -left-24 w-96 h-96 bg-cyan-300/10 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="absolute top-1/3 right-0 w-72 h-72 bg-teal-400/10 rounded-full blur-3xl pointer-events-none"></div>
+
+    <!-- Foto Gedung Asli (Opsional: jika ada static/gedung-itsb.jpg akan otomatis muncul menyatu) -->
+    <img src="{{ url_for('static', filename='gedung-itsb.jpg') }}" onerror="this.style.display='none'"
+      alt="Gedung Kampus ITSB"
+      class="absolute inset-0 w-full h-full object-cover opacity-25 mix-blend-luminosity pointer-events-none">
+
+    <!-- Siluet Arsitektur Gedung Kampus ITSB (Tegas & Jelas di Bagian Bawah) -->
+    <svg class="absolute bottom-0 left-0 right-0 w-full h-80 pointer-events-none" viewBox="0 0 800 320" fill="none"
+      preserveAspectRatio="xMidYMax slice">
+      <!-- Lapisan Gedung Belakang (Siluet Bayangan) -->
+      <path d="M0 320 V220 H90 V185 H190 V220 H610 V185 H710 V220 H800 V320 Z" fill="#041923" opacity="0.55" />
+
+      <!-- Gedung Utama Kampus ITSB (4 Lantai & Atap Trapesium Ikonik) -->
+      <path d="M55 320 V195 H185 V150 L250 112 H550 L615 150 V195 H745 V320 Z" fill="#052330" opacity="0.85" />
+
+      <!-- Garis List Atap & Pilar Modern -->
+      <path d="M185 150 L250 112 H550 L615 150" stroke="#38BDF8" stroke-opacity="0.28" stroke-width="2.5" />
+      <line x1="185" y1="150" x2="615" y2="150" stroke="#38BDF8" stroke-opacity="0.18" stroke-width="1.5" />
+
+      <!-- Jendela Kaca Gedung Utama (Efek Lampu Ruangan Lembut) -->
+      <g fill="#22D3EE" opacity="0.22">
+        <!-- Lantai 4 -->
+        <rect x="230" y="162" width="38" height="16" rx="2" />
+        <rect x="282" y="162" width="38" height="16" rx="2" />
+        <rect x="334" y="162" width="38" height="16" rx="2" />
+        <rect x="428" y="162" width="38" height="16" rx="2" />
+        <rect x="480" y="162" width="38" height="16" rx="2" />
+        <rect x="532" y="162" width="38" height="16" rx="2" />
+        <!-- Lantai 3 -->
+        <rect x="230" y="188" width="38" height="16" rx="2" />
+        <rect x="282" y="188" width="38" height="16" rx="2" />
+        <rect x="334" y="188" width="38" height="16" rx="2" />
+        <rect x="428" y="188" width="38" height="16" rx="2" />
+        <rect x="480" y="188" width="38" height="16" rx="2" />
+        <rect x="532" y="188" width="38" height="16" rx="2" />
+        <!-- Lantai 2 -->
+        <rect x="230" y="214" width="38" height="16" rx="2" />
+        <rect x="282" y="214" width="38" height="16" rx="2" />
+        <rect x="334" y="214" width="38" height="16" rx="2" />
+        <rect x="428" y="214" width="38" height="16" rx="2" />
+        <rect x="480" y="214" width="38" height="16" rx="2" />
+        <rect x="532" y="214" width="38" height="16" rx="2" />
+        <!-- Sayap Kiri & Kanan -->
+        <rect x="82" y="212" width="26" height="14" rx="2" />
+        <rect x="118" y="212" width="26" height="14" rx="2" />
+        <rect x="154" y="212" width="26" height="14" rx="2" />
+        <rect x="620" y="212" width="26" height="14" rx="2" />
+        <rect x="656" y="212" width="26" height="14" rx="2" />
+        <rect x="692" y="212" width="26" height="14" rx="2" />
+      </g>
+
+      <!-- Lobi Utama Tengah (Kaca Tinggi) -->
+      <rect x="382" y="162" width="36" height="95" rx="3" fill="#22D3EE" opacity="0.28" />
+
+      <!-- Siluet Pepohonan Taman Kampus -->
+      <g fill="#03151E" opacity="0.9">
+        <circle cx="35" cy="268" r="32" />
+        <circle cx="68" cy="278" r="24" />
+        <circle cx="15" cy="285" r="22" />
+        <circle cx="732" cy="276" r="25" />
+        <circle cx="765" cy="266" r="34" />
+        <circle cx="790" cy="284" r="22" />
+      </g>
+    </svg>
+
+    <!-- Header Logo -->
+    <div class="relative z-10 flex items-center gap-3">
+      <div class="bg-white p-2 rounded-xl shadow-md">
+        <img src="{{ url_for('static', filename='logo.jpg') }}" alt="Logo ITSB Clean" class="w-8 h-8 object-contain">
+      </div>
+      <span class="text-xl font-bold tracking-wide">ITSB CLEAN</span>
+    </div>
+
+    <!-- Teks Utama -->
+    <div class="relative z-10 max-w-md -mt-12">
+      <span
+        class="inline-block px-3.5 py-1 text-xs font-semibold tracking-wider uppercase bg-white/10 backdrop-blur-sm border border-white/20 rounded-full mb-4">
+        Institut Teknologi Sains Bandung
+      </span>
+      <h1 class="text-3xl font-bold leading-snug mb-4">
+        Lingkungan Kampus Bersih, Nyaman, dan Terpantau.
+      </h1>
+      <p class="text-cyan-100/85 text-sm leading-relaxed">
+        Sistem terpadu untuk pengelolaan jadwal kebersihan, pelaporan harian petugas lapangan, serta pemantauan standar
+        fasilitas di seluruh area kampus.
+      </p>
+    </div>
+
+    <!-- Footer Minimalis -->
+    <div class="relative z-10 flex items-center justify-between text-xs text-cyan-100/75 border-t border-white/15 pt-5">
+      <span>Sistem Manajemen Kebersihan &amp; Perawatan</span>
+      <span class="font-medium text-white/90">ITSB Deltamas</span>
+    </div>
   </div>
-  <h1 style="text-align:center;margin-top:4px">Masuk</h1>
-  <form method="post">
-    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
-    <label for="u">Username</label>
-    <input id="u" name="username" autocomplete="username" autocapitalize="none" required autofocus>
-    <label for="p">Password</label>
-    <input id="p" name="password" type="password" autocomplete="current-password" required>
-    <p><button type="submit" style="width:100%">Masuk</button></p>
-  </form>
-  <div style="margin-top:16px;text-align:center">
-    <p>Belum punya akun? <a href="{{ url_for('register') }}"><strong>Daftar di sini</strong></a></p>
+
+  <!-- ================= PANEL KANAN: FORM LOGIN & AKUN UJI COBA ================= -->
+  <div class="w-full lg:w-1/2 flex items-center justify-center p-5 sm:p-10 overflow-y-auto">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-xl shadow-slate-200/70 border border-slate-100 p-7 sm:p-9">
+
+      <!-- Header Logo -->
+      <div class="text-center mb-6">
+        <div
+          class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-slate-50 border border-slate-200/80 shadow-sm mb-3">
+          <img src="{{ url_for('static', filename='logo.jpg') }}" alt="Logo" class="w-10 h-10 object-contain">
+        </div>
+        <h2 class="text-2xl font-bold text-slate-900">Selamat Datang</h2>
+        <p class="text-sm text-slate-500 mt-1">Masuk ke akun <span class="font-semibold text-[#0B6B88]">ITSB
+            CLEAN</span> Anda</p>
+      </div>
+
+      <!-- Flash Messages Flask -->
+      {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+      <div class="mb-5 space-y-2">
+        {% for category, message in messages %}
+        <div class="p-3 rounded-xl text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200">
+          {{ message }}
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% endwith %}
+
+      <!-- Form -->
+      <form method="POST" class="space-y-4">
+        {% if csrf_token %}
+        <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+        {% endif %}
+
+        <div>
+          <label for="username" class="block text-sm font-semibold text-slate-700 mb-1.5">Username</label>
+          <input type="text" id="username" name="username" required autofocus placeholder="Masukkan username Anda"
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B6B88]/30 focus:border-[#0B6B88] transition">
+        </div>
+
+        <div>
+          <label for="password" class="block text-sm font-semibold text-slate-700 mb-1.5">Password</label>
+          <div class="relative">
+            <input type="password" id="password" name="password" required placeholder="Masukkan password"
+              class="w-full px-4 py-2.5 pr-11 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B6B88]/30 focus:border-[#0B6B88] transition">
+            <button type="button" onclick="togglePassword()" aria-label="Lihat password"
+              class="absolute inset-y-0 right-0 px-3.5 flex items-center text-slate-400 hover:text-slate-600">
+              <svg id="eye-icon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24"
+                stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <button type="submit"
+          class="w-full py-3 px-4 bg-[#0B6B88] hover:bg-[#08536B] active:scale-[0.99] text-white font-semibold text-sm rounded-xl shadow-md shadow-[#0B6B88]/25 transition">
+          Masuk ke Sistem
+        </button>
+      </form>
+
+      <!-- ================= KOTAK AKUN UJI COBA (DEMO) ================= -->
+      <div class="mt-6 p-4 rounded-2xl bg-cyan-50/60 border border-cyan-200/80">
+        <div class="flex items-center justify-between mb-2.5">
+          <span class="text-xs font-extrabold text-[#0B6B88] uppercase tracking-wider flex items-center gap-1.5">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24"
+              stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+            </svg>
+            Akun Uji Coba (Demo)
+          </span>
+          <span class="text-[11px] font-medium text-slate-500">Klik kartu untuk isi otomatis</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <!-- 1. Admin / SPV -->
+          <button type="button" onclick="isiDemo('admin', 'admin123')"
+            class="text-left p-2.5 rounded-xl bg-white hover:bg-cyan-50 border border-slate-200 hover:border-[#0B6B88] shadow-xs transition group">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[11px] font-extrabold text-[#0B6B88]">Admin / SPV</span>
+              <span class="text-[10px] text-slate-400 group-hover:text-[#0B6B88] font-bold">Isi →</span>
+            </div>
+            <div class="text-[11px] text-slate-600 leading-tight">User: <strong
+                class="font-bold text-slate-900">admin</strong></div>
+            <div class="text-[11px] text-slate-600 leading-tight mt-0.5">Pass: <strong
+                class="font-bold text-slate-900">admin123</strong></div>
+          </button>
+
+          <!-- 2. OB -->
+          <button type="button" onclick="isiDemo('indri', 'admin123')"
+            class="text-left p-2.5 rounded-xl bg-white hover:bg-emerald-50/60 border border-slate-200 hover:border-emerald-500 shadow-xs transition group">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[11px] font-extrabold text-emerald-700">Petugas OB</span>
+              <span class="text-[10px] text-slate-400 group-hover:text-emerald-600 font-bold">Isi →</span>
+            </div>
+            <div class="text-[11px] text-slate-600 leading-tight">User: <strong
+                class="font-bold text-slate-900">indri</strong></div>
+            <div class="text-[11px] text-slate-600 leading-tight mt-0.5">Pass: <strong
+                class="font-bold text-slate-900">admin123</strong></div>
+          </button>
+
+          <!-- 3. Client -->
+          <button type="button" onclick="isiDemo('client', 'admin123')"
+            class="text-left p-2.5 rounded-xl bg-white hover:bg-amber-50/60 border border-slate-200 hover:border-amber-500 shadow-xs transition group">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[11px] font-extrabold text-amber-700">Client</span>
+              <span class="text-[10px] text-slate-400 group-hover:text-amber-600 font-bold">Isi →</span>
+            </div>
+            <div class="text-[11px] text-slate-600 leading-tight">User: <strong
+                class="font-bold text-slate-900">client</strong></div>
+            <div class="text-[11px] text-slate-600 leading-tight mt-0.5">Pass: <strong
+                class="font-bold text-slate-900">admin123</strong></div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Footer Card -->
+      <div class="mt-5 text-center text-sm text-slate-600">
+        Belum punya akun?
+        <a href="{{ url_for('register') }}" class="font-semibold text-[#0B6B88] hover:underline">
+          Daftar di sini
+        </a>
+      </div>
+
+      <div class="mt-4 p-3 rounded-xl bg-slate-50 border border-slate-200/70 text-center">
+        <p class="text-xs text-slate-500 leading-relaxed">
+          Lupa password? Hubungi <span class="font-semibold text-slate-700">Supervisor (SPV)</span> untuk mereset akun
+          ke password awal.
+        </p>
+      </div>
+
+    </div>
   </div>
-  <p class="muted" style="text-align:center;font-size:0.85rem">Lupa password? Minta supervisor mengembalikannya ke password awal.</p>
-</div>
-{% endblock %}
+
+  <script>
+    function togglePassword() {
+      const input = document.getElementById('password');
+      input.type = input.type === 'password' ? 'text' : 'password';
+    }
+
+    function isiDemo(user, pass) {
+      const uInput = document.getElementById('username');
+      const pInput = document.getElementById('password');
+      uInput.value = user;
+      pInput.value = pass;
+      uInput.focus();
+    }
+  </script>
+</body>
+
+</html>

@@ -33,6 +33,8 @@ def buat_username(nama, dipakai):
 
 def main():
     if "--reset" in sys.argv:
+        if app.config["SQLALCHEMY_DATABASE_URI"].startswith(("postgresql://", "postgres://")):
+            raise RuntimeError("--reset hanya menghapus SQLite lokal; tidak dijalankan untuk PostgreSQL.")
         path = os.path.join(INSTANCE, "ob.db")
         if os.path.exists(path):
             os.remove(path)

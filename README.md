@@ -1,164 +1,160 @@
-# ITSB CLEAN
+﻿# ITSB CLEAN
 
-Aplikasi web manajemen dan checklist kebersihan ruangan untuk tim Office Boy (OB) dan fasilitas kampus Institut Teknologi Sains Bandung (ITSB), dilengkapi dengan bukti foto (*sebelum*, *proses*, *sesudah*), sistem peran pengguna (Supervisor, OB, dan Client), serta integrasi database.
+ITSB CLEAN adalah aplikasi web untuk mengelola checklist kebersihan dan perawatan area kampus. Aplikasi menyediakan alur kerja Supervisor, petugas (Crew dan Gardener), serta Client, dengan laporan harian, bukti foto, dan permintaan pembersihan.
 
----
+## Fitur
 
-## 🌟 Fitur Utama
+### Supervisor
+- Melihat progres laporan harian per lokasi dan petugas.
+- Mengatur penugasan lokasi kepada petugas.
+- Mengelola template checklist dan frekuensi tugas harian, mingguan, atau bulanan.
+- Memeriksa laporan yang selesai, memberi catatan, atau mengembalikannya untuk diperbaiki.
+- Mengelola permintaan pembersihan Client.
+- Mengaktifkan/nonaktifkan pengguna dan mereset password ke password awal.
 
-Aplikasi ini memiliki 3 sudut pandang/peran utama:
+### Crew dan Gardener
+- Melihat laporan untuk lokasi yang ditugaskan pada hari ini.
+- Mengisi checklist dan mengunggah foto sebelum, proses, serta sesudah pekerjaan.
+- Menyelesaikan laporan setelah seluruh checklist dicentang dan minimal satu foto untuk tiap jenis tersedia.
+- Mengunggah hingga lima foto per jenis. Gambar diputar sesuai metadata, diperkecil sampai 1280 piksel, dan disimpan sebagai JPEG.
 
-### 1. 🛡️ Supervisor (SPV)
-* **Dashboard Pemantauan:** Progres pembersihan harian per staf OB secara *real-time* dan rekap status seluruh ruangan (*Belum*, *Dikerjakan*, *Selesai*, *Sudah diperiksa*).
-* **Verifikasi Laporan & Foto:** Meninjau dokumentasi 3 jenis foto per ruangan, menyetujui laporan kebersihan (*Tandai sudah diperiksa*), atau mengembalikannya ke OB dengan catatan evaluasi.
-* **Pengaturan Penugasan:** Menugaskan staf OB ke ruangan/lokasi tertentu per gedung dan lantai.
-* **Kelola Checklist Template:** Menambah atau mengatur butir tugas kebersihan per jenis ruangan (Harian, Mingguan tiap Senin, Bulanan tiap tanggal 1).
-* **Kelola Permintaan Klien:** Memantau tiket pembersihan dadakan dari klien, mengubah status (*Sedang Diproses* / *Selesai*), dan memberikan catatan penanganan.
-* **Manajemen Pengguna:** Reset password dan aktivasi/nonaktifkan akun staf.
+### Client
+- Mengirim dan memantau permintaan pembersihan.
+- Melihat status kebersihan lokasi hari ini, dengan filter gedung dan lantai serta akses foto sesuai hak akses.
 
-### 2. 🧹 Office Boy (OB / Cleaning Crew & Gardener)
-* **Tugas Hari Ini:** Daftar ruangan yang ditugaskan khusus untuk OB yang bersangkutan pada tanggal berjalan.
-* **Checklist Pekerjaan:** Mencentang butir tugas kebersihan yang sudah selesai.
-* **Dokumentasi 3 Jenis Foto:** Wajib mengunggah foto *Sebelum* (*Before*), *Proses* (*Process*), dan *Sesudah* (*After*). Foto dikompresi otomatis agar hemat kuota dan penyimpanan.
-* **Penyelesaian Ruangan:** Ruangan hanya dapat diselesaikan jika seluruh butir checklist tercentang dan ketiga jenis foto telah lengkap diunggah.
-* **Peringatan Tiket Klien:** Muncul tanda peringatan langsung pada ruangan yang mendapatkan permintaan kebersihan khusus dari klien.
+### Akun dan keamanan
+- Login, registrasi Client/Crew/Gardener, logout, dan ganti password.
+- Password disimpan sebagai hash. Akun hasil seed wajib mengganti password pada login pertama.
+- Form POST dilindungi token CSRF. Halaman dan foto memerlukan login; menu Supervisor dan Client dibatasi berdasarkan peran.
 
-### 3. 🏢 Client (Klien / Dosen / Pengguna Fasilitas)
-* **Overview Klien:** Dashboard ringkasan total permintaan pembersihan (*Menunggu*, *Diproses*, *Selesai*).
-* **Pengajuan Request Pembersihan:** Mengajukan permintaan kebersihan ruangan dadakan (pilih ruangan + tulis catatan/keluhan).
-* **Pantau Riwayat Permintaan:** Memantau tindak lanjut permintaan secara langsung beserta catatan dari supervisor/petugas.
-* **Status Ruangan Hari Ini:** Memeriksa apakah ruangan di kampus sudah selesai dibersihkan atau belum, lengkap dengan filter gedung/lantai dan akses melihat foto bukti (*view-only*).
+## Persyaratan
 
-### 4. 🔑 Fitur Autentikasi & Registrasi
-* **Pendaftaran Akun Baru (`/register`):** Pengguna baru dapat membuat akun mandiri dengan memilih peran (*Client*, *Crew OB*, *Gardener*, atau *Supervisor*).
-* **Keamanan Sesi & CSRF:** Dilengkapi proteksi CSRF di seluruh form dan enkripsi password menggunakan *scrypt*.
+- Python 3.10 atau lebih baru.
+- Windows, macOS, atau Linux.
+- Untuk database lokal: SQLite (sudah tersedia melalui Python).
+- Untuk database PostgreSQL: server PostgreSQL dan driver yang tercantum di `requirements.txt`.
 
----
+## Menjalankan secara lokal
 
-## 👥 Akun Bawaan (Siap Pakai)
+Jalankan perintah berikut dari folder `ob_app`.
 
-Semua akun awal menggunakan password: **`admin123`**
+### 1. Buat dan aktifkan virtual environment
 
-| Peran | Username | Password | Deskripsi |
-| :--- | :--- | :--- | :--- |
-| **Supervisor** | `admin` / `aditiya` | `admin123` | Akses penuh dashboard, checklist, penugasan, dan tiket |
-| **OB (Crew Cleaning)** | `indri`, `dewi`, `neni`, `tia`, `dendi`, `reno`, `ayat`, `suwondo`, `aliyyu` | `admin123` | Checklist ruangan & upload foto harian |
-| **OB (Gardener/Taman)** | `iwan`, `saepudin`, `muhamad` | `admin123` | Tugas kebersihan area taman kampus |
-| **Client** | `client` | `admin123` | Request pembersihan & cek status ruangan |
+Windows PowerShell:
 
-> *Catatan:* Anda juga dapat mendaftar akun baru melalui tombol **"Daftar di sini"** pada halaman login.
-
----
-
-## 🚀 Panduan Menjalankan Aplikasi
-
-### Persyaratan Sistem
-* Python 3.10 atau versi lebih baru.
-* Sistem operasi Windows, macOS, atau Linux.
-
----
-
-### Opsi A: Menggunakan Python Standar / Virtual Environment (Disarankan)
-
-1. **Buka terminal** di dalam folder `ob_app`:
-   ```bash
-   cd ob_app
-   ```
-
-2. **Buat dan aktifkan Virtual Environment:**
-   * **Windows (PowerShell):**
-     ```powershell
-     python -m venv venv
-     .\venv\Scripts\Activate.ps1
-     ```
-   * **macOS / Linux:**
-     ```bash
-     python3 -m venv venv
-     source venv/bin/activate
-     ```
-
-3. **Install Dependensi:**
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-4. **Konfigurasi Environment (`.env`):**
-   Salin atau sesuaikan file `.env` di folder utama aplikasi:
-   ```env
-   SUPABASE_URL=https://proyek-anda.supabase.co
-   SUPABASE_KEY=sb_publishable_kunci_anda...
-   ```
-
-5. **Inisialisasi Database (Hanya saat pertama kali / reset):**
-   ```bash
-   python seed.py --demo
-   ```
-   *(Gunakan `--demo` untuk mengisi data contoh penugasan dan ruangan awal).*
-
-6. **Jalankan Aplikasi:**
-   ```bash
-   python app.py
-   ```
-   Buka browser di **`http://localhost:5000`** (atau dari HP di jaringan WiFi yang sama via `http://IP-LAPTOP:5000`).
-
----
-
-### Opsi B: Menjalankan Menggunakan Python QGIS / OSGeo4W (Windows)
-
-Jika di komputer Anda menggunakan Python bawaan QGIS:
 ```powershell
-# Uji koneksi Supabase & konfigurasi
-$env:PYTHONHOME = "C:\Program Files\QGIS 4.2.3\apps\Python312"
-& "C:\Program Files\QGIS 4.2.3\bin\python.exe" test_supabase.py
-
-# Jalankan aplikasi Flask
-$env:PYTHONHOME = "C:\Program Files\QGIS 4.2.3\apps\Python312"
-& "C:\Program Files\QGIS 4.2.3\bin\python.exe" app.py
+python -m venv venv
+.\venv\Scripts\Activate.ps1
 ```
 
----
+macOS/Linux:
 
-## 📁 Struktur Direktori
+```bash
+python3 -m venv venv
+source venv/bin/activate
+```
+
+### 2. Pasang dependensi
+
+```bash
+pip install -r requirements.txt
+```
+
+### 3. Atur environment
+
+Buat file `.env` lokal (file ini diabaikan Git) dan atur nilai yang diperlukan:
+
+```env
+# Opsional: tanpa DATABASE_URL, aplikasi menggunakan SQLite di instance/ob.db
+DATABASE_URL=
+
+# Gunakan nilai acak yang rahasia, terutama untuk deployment
+OB_SECRET=ganti-dengan-random-secret-yang-panjang
+
+# Opsional. Jika diisi, SUPABASE_URL dan SUPABASE_KEY harus diisi bersama.
+# Koneksi database aplikasi tetap ditentukan oleh DATABASE_URL.
+SUPABASE_URL=
+SUPABASE_KEY=
+
+# Opsional: password akun seed dan password hasil reset Supervisor
+SEED_PASSWORD=KBM-2026-ITSB
+```
+
+`OB_SECRET` disarankan selalu diatur. Saat menjalankan di Vercel, variabel ini wajib. Kredensial Supabase bersifat opsional untuk menjalankan aplikasi; bila digunakan, isi URL dan key yang valid secara bersamaan. Jangan memasukkan secret produksi ke Git.
+
+### 4. Isi data awal
+
+```bash
+python seed.py
+```
+
+Perintah ini membuat tabel dan mengisi pengguna, lokasi, serta checklist dari `data/pengguna.csv`, `data/lokasi.csv`, dan `data/template_tugas.csv` jika database belum memiliki pengguna. Password awal berasal dari `SEED_PASSWORD` atau, jika tidak diatur, `KBM-2026-ITSB`. Semua akun seed harus menggantinya saat login pertama.
+
+Untuk membuat contoh penugasan lokal:
+
+```bash
+python seed.py --demo
+```
+
+Untuk menghapus dan mengisi ulang database SQLite lokal:
+
+```bash
+python seed.py --reset
+```
+
+`--reset` hanya berlaku untuk SQLite lokal dan menghapus data laporan yang ada di database tersebut. Jangan gunakan untuk database PostgreSQL.
+
+### 5. Jalankan aplikasi
+
+```bash
+python app.py
+```
+
+Buka <http://localhost:5000>. Server lokal mendengarkan pada semua antarmuka jaringan; untuk mengganti port, atur `PORT` sebelum menjalankan aplikasi. Database SQLite, secret lokal, dan unggahan foto disimpan di folder `instance/`.
+
+## Konfigurasi database
+
+Tanpa `DATABASE_URL`, aplikasi memakai SQLite di `instance/ob.db`. Untuk PostgreSQL, isi `DATABASE_URL` dengan URL koneksi PostgreSQL. Aplikasi membuat schema PostgreSQL `ob_app` dan tabelnya saat mulai; pengguna database perlu memiliki izin untuk membuat schema dan tabel.
+
+Contoh format URL:
+
+```env
+DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DATABASE
+```
+
+Di Vercel, konfigurasi `DATABASE_URL` harus menunjuk ke database persisten dan `OB_SECRET` wajib diatur. Folder runtime `/tmp/instance` bersifat sementara; foto yang disimpan di sana tidak menjadi penyimpanan permanen. Gunakan object storage persisten atau solusi penyimpanan foto lain sebelum mengandalkan foto pada deployment serverless.
+
+## Akun awal
+
+`seed.py` membuat akun dari `data/pengguna.csv`. Username dibentuk dari nama depan dalam huruf kecil; jika nama depan sama, skrip menambahkan angka. Akun Supervisor awal berasal dari baris Supervisor pada CSV. Password awal semua akun mengikuti `SEED_PASSWORD` (default `KBM-2026-ITSB`) dan wajib diganti ketika login pertama.
+
+Registrasi publik hanya menyediakan peran Client, Crew (cleaning), dan Gardener. Akun Supervisor dibuat dari data seed; Supervisor dapat mereset password pengguna ke password awal dan pengguna harus menggantinya saat login berikutnya.
+
+## Struktur proyek
 
 ```text
 ob_app/
-├── app.py                # Kode backend Flask utama, routing, dan logika bisnis
-├── models.py             # Model database SQLAlchemy (User, Lokasi, Template, Laporan, Foto, RequestPembersihan)
-├── seed.py               # Skrip untuk mengisi data awal dari file CSV
-├── test_app.py           # Unit testing dan pengujian alur utama otomatis
-├── test_supabase.py      # Skrip verifikasi koneksi & keamanan Supabase
-├── supabase_client.py    # Modul inisialisasi client Supabase
-├── requirements.txt      # Daftar dependensi Python
-├── .env                  # Konfigurasi variabel lingkungan (URL & API Key) [Terlindungi]
-├── .gitignore            # Daftar file yang diabaikan oleh Git
-├── data/                 # Dataset awal CSV (lokasi.csv, pengguna.csv, template_tugas.csv)
-├── instance/             # Database SQLite lokal (ob.db), kunci rahasia, dan folder uploads foto
-├── static/
-│   └── style.css         # Styling CSS responsif (mobile-friendly)
-└── templates/            # Template tampilan HTML Jinja2
-    ├── base.html         # Kerangka layout utama dan navbar
-    ├── login.html        # Halaman masuk
-    ├── register.html     # Halaman registrasi akun baru
-    ├── dashboard.html    # Dashboard monitoring supervisor
-    ├── hari_ini.html     # Halaman tugas harian staf OB
-    ├── laporan.html      # Rincian checklist, foto bukti & verifikasi SPV
-    ├── penugasan.html    # Halaman atur penugasan ruangan
-    ├── checklist.html    # Halaman kelola butir checklist template
-    ├── pengguna.html     # Halaman manajemen pengguna
-    ├── client_overview.html # Dashboard overview & form tiket client
-    ├── client_ruangan.html  # Status kebersihan seluruh ruangan untuk client
-    ├── spv_request.html  # Halaman kelola tiket permintaan klien bagi SPV
-    └── ganti_password.html # Halaman ganti password
+├── app.py                  # Aplikasi Flask, route, autentikasi, dan alur kerja
+├── models.py               # Model SQLAlchemy
+├── supabase_client.py      # Inisialisasi client Supabase opsional
+├── seed.py                 # Membuat tabel dan mengisi data awal
+├── migrate_to_supabase.py  # Skrip migrasi data SQLite ke PostgreSQL
+├── requirements.txt        # Dependensi Python
+├── base.env                # Contoh variabel environment
+├── data/                   # Data awal CSV
+├── static/                 # CSS dan logo
+├── templates/              # Template halaman Jinja2
+├── test_app.py             # Tes alur aplikasi
+├── test_supabase.py        # Skrip pemeriksaan koneksi Supabase
+└── vercel.json             # Konfigurasi deployment Vercel
 ```
 
----
+## Pengujian
 
-## 🔒 Keamanan & Praktik Terbaik
+Dari folder `ob_app`, jalankan tes alur aplikasi dengan:
 
-1. **Proteksi File `.env`:** File `.env` dan folder `instance/` sudah terdaftar di `.gitignore` agar kredensial API dan database lokal tidak bocor ke repositori publik.
-2. **Kunci Supabase:** Gunakan `anon` / `publishable key` untuk client aplikasi, bukan `service_role secret`.
-3. **Produksi:** Untuk deployment server, gunakan WSGI server seperti Gunicorn:
-   ```bash
-   gunicorn -w 4 -b 0.0.0.0:5000 app:app
-   ```
-4. **Privasi Foto:** Foto dokumentasi menampilkan lingkungan kampus dan staf; pastikan izin operasional sesuai dengan regulasi pihak ITSB.
+```bash
+python test_app.py
+```
+
+`test_supabase.py` digunakan untuk memeriksa konfigurasi/koneksi Supabase dan memerlukan kredensial yang valid.

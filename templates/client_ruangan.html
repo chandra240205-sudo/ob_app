@@ -1,80 +1,164 @@
 {% extends "base.html" %}
 {% block title %}Status Ruangan Hari Ini{% endblock %}
 {% block isi %}
-<p><a href="{{ url_for('client_overview') }}">&larr; Kembali ke Permintaan Saya</a></p>
-<h1>Status Kebersihan Ruangan</h1>
-<p class="muted">Pantau status kebersihan ruangan per hari ini ({{ tgl.strftime('%d-%m-%Y') }}).</p>
 
-<form method="get" class="inline" style="margin-bottom:14px">
-  <div>
-    <label for="g" style="margin-top:0">Gedung</label>
-    <select id="g" name="gedung" onchange="this.form.submit()">
-      <option value="">Semua gedung</option>
-      {% for g in daftar_gedung %}<option value="{{ g }}" {% if g == gedung %}selected{% endif %}>{{ g }}</option>{% endfor %}
-    </select>
-  </div>
-  <div>
-    <label for="l" style="margin-top:0">Lantai</label>
-    <select id="l" name="lantai" onchange="this.form.submit()">
-      <option value="">Semua lantai</option>
-      {% for lt in daftar_lantai %}<option value="{{ lt }}" {% if lt == lantai %}selected{% endif %}>{{ lt }}</option>{% endfor %}
-    </select>
-  </div>
-  <noscript><button type="submit" class="sec">Saring</button></noscript>
-</form>
+<!-- ================= HEADER & TOMBOL KEMBALI MODERN ================= -->
+<div class="mb-6">
+  <a href="{{ url_for('client_overview') }}"
+    class="group inline-flex items-center gap-2 bg-white hover:bg-slate-50 !text-slate-700 hover:!text-[#0B6B88] border border-slate-200 hover:border-cyan-200 px-3.5 py-2 rounded-xl text-xs font-bold shadow-xs transition-all mb-4">
+    <svg xmlns="http://www.w3.org/2000/svg"
+      class="w-4 h-4 text-slate-400 group-hover:text-[#0B6B88] transition-transform duration-200 group-hover:-translate-x-0.5"
+      fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+    </svg>
+    <span>Kembali ke Permintaan Saya</span>
+  </a>
 
-<div class="card scroll">
-  <table class="tabel">
-    <thead>
-      <tr>
-        <th>Ruangan</th>
-        <th>Gedung & Lantai</th>
-        <th>Status Hari Ini</th>
-        <th>Permintaan Khusus</th>
-        <th>Aksi</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for lok in daftar_lokasi %}
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div>
+      <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight m-0">Status Kebersihan Ruangan</h1>
+      <p class="text-xs sm:text-sm text-slate-500 m-0 mt-0.5">
+        Pantau status kebersihan seluruh ruangan kampus per hari ini (<strong class="font-bold text-slate-700">{{
+          tgl.strftime('%d-%m-%Y') }}</strong>).
+      </p>
+    </div>
+    <span
+      class="self-start sm:self-center inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-cyan-50 text-[#0B6B88] border border-cyan-200">
+      {{ daftar_lokasi|length }} Ruangan Terdaftar
+    </span>
+  </div>
+</div>
+
+<!-- ================= FILTER GEDUNG & LANTAI ================= -->
+<div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 mb-6">
+  <form method="get" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end m-0">
+    <div>
+      <label for="g" class="block text-xs font-bold text-slate-700 mb-1.5">Filter Gedung</label>
+      <select id="g" name="gedung" onchange="this.form.submit()" class="!bg-slate-50 focus:!bg-white">
+        <option value="">Semua Gedung</option>
+        {% for g in daftar_gedung %}
+        <option value="{{ g }}" {% if g==gedung %}selected{% endif %}>{{ g }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div>
+      <label for="l" class="block text-xs font-bold text-slate-700 mb-1.5">Filter Lantai</label>
+      <select id="l" name="lantai" onchange="this.form.submit()" class="!bg-slate-50 focus:!bg-white">
+        <option value="">Semua Lantai</option>
+        {% for lt in daftar_lantai %}
+        <option value="{{ lt }}" {% if lt==lantai %}selected{% endif %}>
+          {% if lt not in ('-', 'semua') %}Lantai {{ lt }}{% else %}{{ lt }}{% endif %}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    {% if gedung or lantai %}
+    <div class="sm:col-span-2 lg:col-span-2 flex sm:justify-end">
+      <a href="{{ url_for('client_ruangan') }}"
+        class="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 !text-slate-700 px-3.5 py-2 rounded-xl text-xs font-bold transition">
+        <span>✕ Reset Filter</span>
+      </a>
+    </div>
+    {% endif %}
+
+    <noscript>
+      <button type="submit" class="bg-[#0B6B88] text-white px-4 py-2 rounded-xl text-xs font-bold">Saring</button>
+    </noscript>
+  </form>
+</div>
+
+<!-- ================= TABEL STATUS KEBERSIHAN RUANGAN ================= -->
+<div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+  <div class="overflow-x-auto">
+    <table class="tabel !border-0 !rounded-none w-full">
+      <thead>
+        <tr>
+          <th class="text-left">Ruangan &amp; Area</th>
+          <th class="text-left">Lokasi</th>
+          <th class="text-left">Status Hari Ini</th>
+          <th class="text-left">Permintaan Khusus</th>
+          <th class="text-right">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for lok in daftar_lokasi %}
         {% set lap = laporan_hari_ini.get(lok.id) %}
         {% set req_aktif = permintaan_aktif.get(lok.id) %}
         <tr>
-          <td><strong>{{ lok.nama }}</strong></td>
-          <td>{{ lok.gedung }}{% if lok.lantai not in ('-', 'semua') %}, lt {{ lok.lantai }}{% endif %}</td>
+          <td>
+            <strong class="text-sm font-extrabold text-slate-900">{{ lok.nama }}</strong>
+          </td>
+
+          <td>
+            <span
+              class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600">
+              {{ lok.gedung }}{% if lok.lantai not in ('-', 'semua') %} &middot; Lantai {{ lok.lantai }}{% endif %}
+            </span>
+          </td>
+
           <td>
             {% if lap %}
-              <span class="chip {{ lap.status }}">{{ STATUS_LABEL[lap.status] }}</span>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="chip {{ lap.status }} text-xs font-bold px-2.5 py-1 rounded-lg">{{ STATUS_LABEL[lap.status]
+                }}</span>
               {% if lap.fotos %}
-                <span class="muted" style="font-size:0.8rem">({{ lap.fotos|length }} foto)</span>
+              <span
+                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-100">
+                📷 {{ lap.fotos|length }} foto
+              </span>
               {% endif %}
+            </div>
             {% else %}
-              <span class="muted">-</span>
+            <span class="text-xs text-slate-400 font-medium">Belum dijadwalkan</span>
             {% endif %}
           </td>
+
           <td>
             {% if req_aktif %}
-              <span class="chip {{ req_aktif.status }}">{{ STATUS_REQUEST[req_aktif.status] }}</span>
-              <div class="muted" style="font-size:0.8rem;max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
+            <div class="space-y-1">
+              <span class="chip {{ req_aktif.status }} text-[11px] font-bold px-2 py-0.5 rounded-md">{{
+                STATUS_REQUEST[req_aktif.status] }}</span>
+              <div class="text-xs text-slate-500 italic max-w-[210px] truncate" title="{{ req_aktif.catatan }}">
                 "{{ req_aktif.catatan }}"
               </div>
+            </div>
             {% else %}
-              <span class="muted">Tidak ada</span>
+            <span class="text-xs text-slate-400">Tidak ada</span>
             {% endif %}
           </td>
-          <td>
-            <div style="display:flex;gap:6px;align-items:center">
+
+          <td class="text-right">
+            <div class="inline-flex flex-wrap items-center justify-end gap-2">
               {% if lap and lap.fotos %}
-                <a href="{{ url_for('laporan', lap_id=lap.id) }}" class="btn sec small">Lihat Foto</a>
+              <a href="{{ url_for('laporan', lap_id=lap.id) }}"
+                class="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 !text-slate-700 border border-slate-200 px-3 py-1.5 rounded-xl text-xs font-bold transition">
+                <span>📷 Lihat Foto</span>
+              </a>
               {% endif %}
-              <a href="{{ url_for('client_overview', lokasi_id=lok.id) }}" class="btn small">Request Pembersihan</a>
+              <a href="{{ url_for('client_overview', lokasi_id=lok.id) }}"
+                class="group inline-flex items-center gap-1.5 bg-[#0B6B88] hover:bg-[#08536B] !text-white px-3.5 py-1.5 rounded-xl text-xs font-bold shadow-xs transition">
+                <span>Request Pembersihan</span>
+                <svg xmlns="http://www.w3.org/2000/svg"
+                  class="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" fill="none"
+                  viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                </svg>
+              </a>
             </div>
           </td>
         </tr>
-      {% else %}
-        <tr><td colspan="5" class="muted">Tidak ada ruangan ditemukan.</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
+        {% else %}
+        <tr>
+          <td colspan="5" class="text-center py-10 text-slate-400 text-sm">
+            Tidak ada ruangan ditemukan untuk filter yang dipilih.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
 </div>
-{% endblock %}
 
+{% endblock %}

@@ -1,94 +1,182 @@
 {% extends "base.html" %}
-{% block title %}Overview Klien{% endblock %}
+{% block title %}Layanan Kebersihan Kampus{% endblock %}
 {% block isi %}
-<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
-  <img src="{{ url_for('static', filename='logo.jpg') }}" alt="Logo" style="width:46px;height:46px;object-fit:cover;border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,0.12)">
-  <div>
-    <h1 style="margin:0;font-size:1.5rem">Overview Klien & Permintaan</h1>
-    <p class="muted" style="margin:0">Ajukan permintaan pembersihan ruangan dadakan dan pantau status pengerjaannya.</p>
-  </div>
-</div>
 
-<div class="grid2" style="margin-bottom:16px">
-  <div class="card" style="display:flex;justify-content:space-around;text-align:center;align-items:center">
-    <div>
-      <div style="font-size:1.8rem;font-weight:700;color:var(--err)">{{ stats.menunggu }}</div>
-      <span class="chip menunggu">Menunggu</span>
+<!-- ================= HEADER HALAMAN CLIENT ================= -->
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+  <div class="flex items-center gap-3.5">
+    <div
+      class="w-12 h-12 rounded-2xl bg-white border border-slate-200 shadow-sm flex items-center justify-center shrink-0 p-1.5">
+      <img src="{{ url_for('static', filename='logo.jpg') }}" alt="ITSB Clean"
+        class="w-full h-full object-contain rounded-xl">
     </div>
     <div>
-      <div style="font-size:1.8rem;font-weight:700;color:var(--warn)">{{ stats.proses }}</div>
-      <span class="chip proses">Diproses</span>
-    </div>
-    <div>
-      <div style="font-size:1.8rem;font-weight:700;color:var(--ok)">{{ stats.selesai }}</div>
-      <span class="chip selesai">Selesai</span>
-    </div>
-  </div>
-
-  <div class="card" style="display:flex;flex-direction:column;justify-content:center">
-    <h2 style="margin:0 0 6px">Ingin cek kebersihan ruangan hari ini?</h2>
-    <p class="muted" style="margin:0 0 10px">Lihat apakah ruangan Anda sudah selesai dibersihkan oleh tim OB hari ini.</p>
-    <div>
-      <a href="{{ url_for('client_ruangan') }}" class="btn sec small">Lihat Status Seluruh Ruangan &rarr;</a>
+      <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight m-0">Layanan Kebersihan Kampus</h1>
+      <p class="text-xs sm:text-sm text-slate-500 m-0 mt-0.5">Ajukan permintaan pembersihan ruangan dan pantau status
+        pengerjaan tim OB secara langsung.</p>
     </div>
   </div>
 </div>
 
-<div class="card">
-  <h2 style="margin-top:0">Ajukan Permintaan Pembersihan</h2>
-  <form method="post" action="{{ url_for('client_overview') }}">
+<!-- ================= RINGKASAN TIKET & NAVIGASI RUANGAN ================= -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+  <!-- Kartu Statistik Permintaan -->
+  <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex items-center justify-around text-center">
+    <div class="flex flex-col items-center gap-1.5">
+      <div class="text-2xl sm:text-3xl font-extrabold text-rose-600 leading-none">{{ stats.menunggu }}</div>
+      <span class="chip menunggu text-xs font-bold px-3 py-1 rounded-full">Menunggu</span>
+    </div>
+    <div class="w-px h-10 bg-slate-100"></div>
+    <div class="flex flex-col items-center gap-1.5">
+      <div class="text-2xl sm:text-3xl font-extrabold text-amber-500 leading-none">{{ stats.proses }}</div>
+      <span class="chip proses text-xs font-bold px-3 py-1 rounded-full">Diproses</span>
+    </div>
+    <div class="w-px h-10 bg-slate-100"></div>
+    <div class="flex flex-col items-center gap-1.5">
+      <div class="text-2xl sm:text-3xl font-extrabold text-emerald-600 leading-none">{{ stats.selesai }}</div>
+      <span class="chip selesai text-xs font-bold px-3 py-1 rounded-full">Selesai</span>
+    </div>
+  </div>
+
+  <!-- Kartu CTA Menuju Status Seluruh Ruangan -->
+  <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col justify-between gap-4">
+    <div>
+      <h2 class="text-base font-extrabold text-slate-900 m-0">Ingin cek kebersihan ruangan hari ini?</h2>
+      <p class="text-xs sm:text-sm text-slate-500 m-0 mt-1">Lihat apakah ruangan atau fasilitas kampus sudah selesai
+        dibersihkan oleh tim OB hari ini.</p>
+    </div>
+    <div>
+      <a href="{{ url_for('client_ruangan') }}"
+        class="group inline-flex items-center gap-2.5 bg-[#0B6B88] hover:bg-[#08536B] !text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold shadow-sm shadow-cyan-900/15 transition-all">
+        <span>Lihat Status Seluruh Ruangan</span>
+        <svg xmlns="http://www.w3.org/2000/svg"
+          class="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" fill="none" viewBox="0 0 24 24"
+          stroke="currentColor" stroke-width="2.4">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+        </svg>
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- ================= FORM AJUKAN PERMINTAAN PEMBERSIHAN ================= -->
+<div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 mb-8">
+  <div class="flex items-center gap-2.5 mb-4 pb-3 border-b border-slate-100">
+    <span class="w-8 h-8 rounded-xl bg-cyan-50 text-[#0B6B88] flex items-center justify-center shrink-0">
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+        stroke-width="2.2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+      </svg>
+    </span>
+    <div>
+      <h2 class="text-base font-extrabold text-slate-900 m-0">Ajukan Permintaan Pembersihan</h2>
+      <p class="text-xs text-slate-500 m-0 mt-0.5">Pilih lokasi ruangan dan tuliskan detail kebutuhan pembersihan</p>
+    </div>
+  </div>
+
+  <form method="post" action="{{ url_for('client_overview') }}" class="space-y-4 m-0">
     <input type="hidden" name="_csrf" value="{{ csrf_token }}">
-    
-    <label for="lokasi_id">Pilih Ruangan</label>
-    <select id="lokasi_id" name="lokasi_id" required>
-      <option value="">-- Pilih Ruangan / Fasilitas Kampus --</option>
-      {% for l in daftar_lokasi %}
-        <option value="{{ l.id }}" {% if lokasi_dipilih_id == l.id %}selected{% endif %}>
+
+    <div>
+      <label for="lokasi_id" class="block text-xs font-bold text-slate-700 mb-1.5">Pilih Ruangan / Fasilitas</label>
+      <select id="lokasi_id" name="lokasi_id" required class="!bg-slate-50 focus:!bg-white">
+        <option value="">-- Pilih Ruangan / Fasilitas Kampus --</option>
+        {% for l in daftar_lokasi %}
+        <option value="{{ l.id }}" {% if lokasi_dipilih_id==l.id %}selected{% endif %}>
           {{ l.nama }} ({{ l.gedung }}{% if l.lantai not in ('-', 'semua') %}, lt {{ l.lantai }}{% endif %})
         </option>
-      {% endfor %}
-    </select>
+        {% endfor %}
+      </select>
+    </div>
 
-    <label for="catatan">Kebutuhan / Catatan Khusus</label>
-    <textarea id="catatan" name="catatan" rows="3" required placeholder="Contoh: Lantai kotor terkena tumpahan minuman, atau mohon dirapikan menjelang rapat pukul 14:00..."></textarea>
+    <div>
+      <label for="catatan" class="block text-xs font-bold text-slate-700 mb-1.5">Kebutuhan / Catatan Khusus</label>
+      <textarea id="catatan" name="catatan" rows="3" required
+        class="w-full !bg-slate-50 focus:!bg-white !rounded-xl !text-sm !p-3.5"
+        placeholder="Contoh: Lantai kotor terkena tumpahan minuman, atau mohon dirapikan menjelang rapat pukul 14:00..."></textarea>
+    </div>
 
-    <p style="margin-top:12px;margin-bottom:0">
-      <button type="submit">Kirim Permintaan Pembersihan</button>
-    </p>
+    <div class="pt-1">
+      <button type="submit"
+        class="inline-flex items-center gap-2 bg-[#0B6B88] hover:bg-[#08536B] text-white font-bold text-xs sm:text-sm px-5 py-2.5 rounded-xl shadow-sm transition">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+          stroke-width="2.2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+        </svg>
+        <span>Kirim Permintaan Pembersihan</span>
+      </button>
+    </div>
   </form>
 </div>
 
-<h2>Daftar Permintaan Saya</h2>
+<!-- ================= HEADER PENANDA: DAFTAR PERMINTAAN SAYA ================= -->
+<div class="mb-4 pb-3 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+  <div class="flex items-center gap-3">
+    <span class="w-1.5 h-8 rounded-full bg-[#0B6B88] shrink-0"></span>
+    <div>
+      <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight m-0">Daftar Permintaan Saya</h2>
+      <p class="text-xs text-slate-500 m-0 mt-0.5">Daftar ruangan dan area kampus yang telah Anda minta untuk
+        dibersihkan</p>
+    </div>
+  </div>
+  <span
+    class="self-start sm:self-center inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-cyan-50 text-[#0B6B88] border border-cyan-200">
+    Total {{ riwayat|length }} Permintaan
+  </span>
+</div>
+
+<!-- ================= LIST KARTU RIWAYAT PERMINTAAN ================= -->
 {% if riwayat %}
+<div class="space-y-3">
   {% for r in riwayat %}
-    <div class="card">
-      <div class="row">
-        <div>
-          <strong style="font-size:1.05rem">{{ r.lokasi.nama }}</strong>
-          <span class="muted">&middot; {{ r.lokasi.gedung }}{% if r.lokasi.lantai not in ('-', 'semua') %}, lt {{ r.lokasi.lantai }}{% endif %}</span>
-          <div style="margin-top:4px">
-            <em>"{{ r.catatan }}"</em>
-          </div>
-          <div class="muted" style="font-size:0.85rem;margin-top:6px">
-            Diajukan: {{ r.waktu_buat.strftime('%d-%m-%Y %H:%M') }}
-            {% if r.status == 'selesai' and r.waktu_selesai %}
-              &middot; Selesai: {{ r.waktu_selesai.strftime('%d-%m-%Y %H:%M') }}
-            {% endif %}
-          </div>
-          {% if r.catatan_selesai %}
-            <div class="flash ok" style="margin-top:8px;margin-bottom:0;padding:6px 10px;font-size:0.9rem">
-              <strong>Keterangan penanganan:</strong> {{ r.catatan_selesai }}
-            </div>
+  <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 hover:border-slate-300 transition">
+    <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+      <div class="flex-1 min-w-0">
+        <div class="flex flex-wrap items-center gap-2">
+          <strong class="text-base font-extrabold text-slate-900">{{ r.lokasi.nama }}</strong>
+          <span
+            class="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600">
+            {{ r.lokasi.gedung }}{% if r.lokasi.lantai not in ('-', 'semua') %} &middot; Lantai {{ r.lokasi.lantai }}{%
+            endif %}
+          </span>
+        </div>
+
+        <div class="mt-2.5 p-3 rounded-xl bg-slate-50 border border-slate-100 text-sm text-slate-700 italic">
+          "{{ r.catatan }}"
+        </div>
+
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-400 mt-3">
+          <span class="inline-flex items-center gap-1">
+            🕒 Diajukan: <strong class="font-semibold text-slate-600">{{ r.waktu_buat.strftime('%d-%m-%Y %H:%M')
+              }}</strong>
+          </span>
+          {% if r.status == 'selesai' and r.waktu_selesai %}
+          <span class="inline-flex items-center gap-1 text-emerald-600">
+            ✓ Selesai: <strong class="font-semibold">{{ r.waktu_selesai.strftime('%d-%m-%Y %H:%M') }}</strong>
+          </span>
           {% endif %}
         </div>
-        <div style="text-align:right;flex:none">
-          <span class="chip {{ r.status }}">{{ STATUS_REQUEST[r.status] }}</span>
+
+        {% if r.catatan_selesai %}
+        <div class="mt-3 p-3 rounded-xl bg-emerald-50/80 border border-emerald-200 text-xs sm:text-sm text-emerald-900">
+          <strong class="font-extrabold text-emerald-800">Keterangan penanganan:</strong> {{ r.catatan_selesai }}
         </div>
+        {% endif %}
+      </div>
+
+      <div class="self-start sm:text-right shrink-0">
+        <span class="chip {{ r.status }} text-xs font-bold px-3 py-1.5 rounded-xl">{{ STATUS_REQUEST[r.status] }}</span>
       </div>
     </div>
+  </div>
   {% endfor %}
+</div>
 {% else %}
-  <div class="card muted">Anda belum pernah mengajukan permintaan pembersihan ruangan.</div>
+<div class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center">
+  <p class="text-sm font-semibold text-slate-500 m-0">Anda belum pernah mengajukan permintaan pembersihan ruangan.</p>
+  <p class="text-xs text-slate-400 m-0 mt-1">Gunakan formulir di atas apabila membutuhkan pembersihan ruangan atau area
+    kampus.</p>
+</div>
 {% endif %}
-{% endblock %}
 
+{% endblock %}
