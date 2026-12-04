@@ -1,38 +1,41 @@
-﻿# ITSB CLEAN
+# ITSB CLEAN
 
-ITSB CLEAN adalah aplikasi web untuk mengelola checklist kebersihan dan perawatan area kampus. Aplikasi menyediakan alur kerja Supervisor, petugas (Crew dan Gardener), serta Client, dengan laporan harian, bukti foto, dan permintaan pembersihan.
+ITSB CLEAN adalah aplikasi web manajemen kebersihan dan perawatan area kampus Institut Teknologi Sains Bandung (ITSB). Aplikasi menyediakan portal operasional berbasis peran untuk **Supervisor**, petugas lapangan (**Crew** dan **Gardener**), serta **Client**, dilengkapi laporan harian, bukti foto, helpdesk permintaan pembersihan, dan halaman panduan penggunaan per peran.
 
 ## Fitur
 
 ### Supervisor
-- Melihat progres laporan harian per lokasi dan petugas.
-- Mengatur penugasan lokasi kepada petugas.
-- Mengelola template checklist dan frekuensi tugas harian, mingguan, atau bulanan.
-- Memeriksa laporan yang selesai, memberi catatan, atau mengembalikannya untuk diperbaiki.
-- Mengelola permintaan pembersihan Client.
-- Mengaktifkan/nonaktifkan pengguna dan mereset password ke password awal.
+- **Dashboard Monitoring** (`/spv`): memantau progres laporan harian melalui 4 kartu KPI, filter gedung di sidebar, kolom pencarian ruangan/petugas, serta 3 mode tampilan (**Daftar Laporan**, **Progres per OB**, dan **Timeline Pengerjaan**).
+- **Penugasan OB** (`/spv/penugasan`): mengatur penanggung jawab ruangan per gedung dan lantai.
+- **Master Checklist** (`/spv/checklist`): mengelola butir checklist baku per jenis lokasi serta frekuensi tugas (`harian`, `mingguan`, `bulanan`).
+- **Pemeriksaan Laporan** (`/spv/laporan/<id>/periksa` & `/buka`): memeriksa laporan yang selesai, memberi catatan evaluasi, atau mengembalikan laporan ke OB untuk diperbaiki.
+- **Permintaan Klien** (`/spv/request`): meninjau keluhan dan foto lampiran dari Client dengan filter status (`Semua`, `Menunggu`, `Diproses`, `Selesai`), **menugaskan langsung ke petugas OB** (otomatis membuat atau memperbarui laporan harian dengan item `[Permintaan Klien]`), menandai sedang diproses, atau menyelesaikan tiket beserta catatan penyelesaian.
+- **Kelola Pengguna** (`/spv/pengguna`): mengaktifkan/menonaktifkan akun pengguna dan mereset password ke password awal.
 
-### Crew dan Gardener
-- Melihat laporan untuk lokasi yang ditugaskan pada hari ini.
-- Mengisi checklist dan mengunggah foto sebelum, proses, serta sesudah pekerjaan.
-- Menyelesaikan laporan setelah seluruh checklist dicentang dan minimal satu foto untuk tiap jenis tersedia.
-- Mengunggah hingga lima foto per jenis. Gambar diputar sesuai metadata, diperkecil sampai 1280 piksel, dan disimpan sebagai JPEG.
+### Crew dan Gardener (OB)
+- **Tugas Hari Ini** (`/hari-ini`): melihat ringkasan progres harian, 3 kartu KPI, filter pill (`Semua`, `Belum Dikerjakan`, `Perlu Revisi`, `Permintaan Khusus`), pencarian ruangan, serta penanda jika ada permintaan khusus dari Client.
+- **Checklist & Bukti Foto** (`/laporan/<id>`): mencentang butir checklist serta mengunggah foto `before` (Sebelum), `process` (Proses), dan `after` (Sesudah).
+- Menyelesaikan laporan setelah seluruh butir checklist dicentang dan minimal satu foto tersedia untuk tiap jenis (`before`, `process`, `after`).
+- Mendukung hingga 5 foto per jenis. Gambar dirotasi sesuai metadata EXIF, diperkecil hingga maksimal 1280 piksel, dan disimpan sebagai JPEG di `instance/uploads/<laporan_id>/`.
 
-### Client
-- Mengirim dan memantau permintaan pembersihan.
-- Melihat status kebersihan lokasi hari ini, dengan filter gedung dan lantai serta akses foto sesuai hak akses.
+### Client (Helpdesk Layanan)
+- **Permintaan Saya** (`/client`): mengajukan permintaan pembersihan ruangan (dikelompokkan per gedung, dilengkapi tombol **Pilih Cepat Area**, catatan keluhan, serta unggah foto kondisi ruangan dengan drag-and-drop/kamera dan pratinjau langsung).
+- **Feed Status Tiket Real-Time**: memantau status tiket 3 tahap (`1. Menunggu`, `2. Ditugaskan ke OB`, `3. Selesai`), filter status, lampiran foto, dan catatan penyelesaian dari Supervisor.
+- Foto permintaan klien dikompres (maksimal 1280 piksel, JPEG) lalu diunggah ke Supabase Storage bucket `request_foto` apabila Supabase dikonfigurasi, atau disimpan secara lokal di `static/uploads/request/`.
+- **Status Kebersihan Ruangan** (`/client/ruangan`): memantau status kebersihan lokasi hari ini dengan filter gedung dan lantai, status permintaan aktif, dan akses melihat foto/laporan.
 
-### Akun dan keamanan
-- Login, registrasi Client/Crew/Gardener, logout, dan ganti password.
-- Password disimpan sebagai hash. Akun hasil seed wajib mengganti password pada login pertama.
-- Form POST dilindungi token CSRF. Halaman dan foto memerlukan login; menu Supervisor dan Client dibatasi berdasarkan peran.
+### Panduan, Akun, dan Keamanan
+- **Panduan Penggunaan** (`/panduan`): halaman panduan operasional yang menampilkan materi sesuai peran pengguna yang login (`supervisor`, `client`, atau petugas `ob`).
+- **Login & Registrasi**: halaman `/login` dilengkapi tombol isi cepat akun demo (`admin`, `indri`, `client`) dan toggle lihat password; halaman `/register` menyediakan pendaftaran untuk peran **Client**, **Crew OB** (`ob_cleaning`), dan **Gardener** (`ob_taman`).
+- **Keamanan**: password disimpan dalam bentuk hash (`werkzeug.security`), akun hasil seed (`must_change=True`) wajib mengganti password saat login pertama (`/ganti-password`, minimal 8 karakter dan tidak boleh sama dengan password awal), seluruh request `POST` dilindungi token CSRF (`_csrf`), cookie sesi menggunakan `HttpOnly` dan `SameSite=Lax` (`Secure` aktif saat berjalan di Vercel), serta pembatasan akses rute berdasarkan peran.
+- **API Gedung** (`/api/gedung`): endpoint `GET` untuk mengambil data dari tabel `gedung` di Supabase (mengembalikan status `503` bila integrasi Supabase belum dikonfigurasi).
 
 ## Persyaratan
 
 - Python 3.10 atau lebih baru.
 - Windows, macOS, atau Linux.
-- Untuk database lokal: SQLite (sudah tersedia melalui Python).
-- Untuk database PostgreSQL: server PostgreSQL dan driver yang tercantum di `requirements.txt`.
+- Untuk database lokal: SQLite (bawaan Python).
+- Untuk database PostgreSQL / Supabase: URL koneksi PostgreSQL serta paket pada `requirements.txt` (`Flask`, `Flask-SQLAlchemy`, `SQLAlchemy`, `pillow`, `psycopg`, `psycopg-binary`, `psycopg2-binary`, `supabase`, `python-dotenv`, `gunicorn`, dan dependensi pendukungnya).
 
 ## Menjalankan secara lokal
 
@@ -62,47 +65,38 @@ pip install -r requirements.txt
 
 ### 3. Atur environment
 
-Buat file `.env` lokal (file ini diabaikan Git) dan atur nilai yang diperlukan:
+Buat file `.env` lokal di folder `ob_app` (file ini diabaikan oleh `.gitignore`) dan atur variabel yang diperlukan:
 
 ```env
 # Opsional: tanpa DATABASE_URL, aplikasi menggunakan SQLite di instance/ob.db
 DATABASE_URL=
 
-# Gunakan nilai acak yang rahasia, terutama untuk deployment
+# Disarankan selalu diisi (wajib saat deployment di Vercel)
 OB_SECRET=ganti-dengan-random-secret-yang-panjang
 
-# Opsional. Jika diisi, SUPABASE_URL dan SUPABASE_KEY harus diisi bersama.
-# Koneksi database aplikasi tetap ditentukan oleh DATABASE_URL.
+# Opsional. Jika salah satu diisi, SUPABASE_URL dan SUPABASE_KEY harus diisi bersama.
 SUPABASE_URL=
 SUPABASE_KEY=
 
-# Opsional: password akun seed dan password hasil reset Supervisor
+# Opsional: password akun seed dan password hasil reset Supervisor (default: KBM-2026-ITSB)
 SEED_PASSWORD=KBM-2026-ITSB
+
+# Opsional: path folder instance lokal, port, mode debug, atau kontrol migrasi di Vercel
+# OB_INSTANCE=
+# PORT=5000
+# OB_DEBUG=
+# OB_RUN_MIGRATIONS=1
 ```
 
-`OB_SECRET` disarankan selalu diatur. Saat menjalankan di Vercel, variabel ini wajib. Kredensial Supabase bersifat opsional untuk menjalankan aplikasi; bila digunakan, isi URL dan key yang valid secara bersamaan. Jangan memasukkan secret produksi ke Git.
+Catatan konfigurasi:
+- Pada mode lokal, jika `OB_SECRET` tidak diatur, aplikasi membuat kunci otomatis di `instance/secret.key`. Di Vercel (`VERCEL` aktif), `OB_SECRET` **wajib** diatur atau aplikasi akan memunculkan `RuntimeError`.
+- `SUPABASE_URL` dan `SUPABASE_KEY` bersifat opsional; jika hanya salah satu yang diisi, `supabase_client.py` akan memunculkan `ValueError`. Kredensial ini dipakai untuk endpoint `/api/gedung` serta unggah foto permintaan klien ke bucket Supabase Storage `request_foto`.
 
-### 4. Isi data awal
+### 4. Data awal (`data/` & `scripts/seed.py`)
 
-```bash
-python seed.py
-```
-
-Perintah ini membuat tabel dan mengisi pengguna, lokasi, serta checklist dari `data/pengguna.csv`, `data/lokasi.csv`, dan `data/template_tugas.csv` jika database belum memiliki pengguna. Password awal berasal dari `SEED_PASSWORD` atau, jika tidak diatur, `KBM-2026-ITSB`. Semua akun seed harus menggantinya saat login pertama.
-
-Untuk membuat contoh penugasan lokal:
-
-```bash
-python seed.py --demo
-```
-
-Untuk menghapus dan mengisi ulang database SQLite lokal:
-
-```bash
-python seed.py --reset
-```
-
-`--reset` hanya berlaku untuk SQLite lokal dan menghapus data laporan yang ada di database tersebut. Jangan gunakan untuk database PostgreSQL.
+Dataset awal tersedia di folder `data/` (`pengguna.csv`, `lokasi.csv`, dan `template_tugas.csv`), dan skrip pengisian data awal berada di `scripts/seed.py`:
+- `scripts/seed.py` membuat tabel dan mengisi data awal jika database belum memiliki pengguna. Password awal mengikuti `SEED_PASSWORD` (default `KBM-2026-ITSB`) dan wajib diganti saat login pertama.
+- Argumen `--demo` menambahkan contoh penugasan lokal, sedangkan `--reset` menghapus database SQLite lokal sebelum mengisi ulang (tidak dijalankan untuk PostgreSQL).
 
 ### 5. Jalankan aplikasi
 
@@ -110,51 +104,63 @@ python seed.py --reset
 python app.py
 ```
 
-Buka <http://localhost:5000>. Server lokal mendengarkan pada semua antarmuka jaringan; untuk mengganti port, atur `PORT` sebelum menjalankan aplikasi. Database SQLite, secret lokal, dan unggahan foto disimpan di folder `instance/`.
+Buka <http://localhost:5000>. Server lokal mendengarkan pada `0.0.0.0:5000` (port dapat diubah via variabel environment `PORT`). Database SQLite lokal, `secret.key`, dan foto laporan (`uploads/`) disimpan di folder `instance/`.
 
-## Konfigurasi database
+## Konfigurasi database & Deployment
 
-Tanpa `DATABASE_URL`, aplikasi memakai SQLite di `instance/ob.db`. Untuk PostgreSQL, isi `DATABASE_URL` dengan URL koneksi PostgreSQL. Aplikasi membuat schema PostgreSQL `ob_app` dan tabelnya saat mulai; pengguna database perlu memiliki izin untuk membuat schema dan tabel.
+- **SQLite (Lokal)**: tanpa `DATABASE_URL`, aplikasi memakai SQLite di `instance/ob.db` (atau `/tmp/instance/ob.db` di Vercel).
+- **PostgreSQL / Supabase**: isi `DATABASE_URL` dengan URL koneksi PostgreSQL. Awalan `postgres://` otomatis dikonversi ke `postgresql://`, dan `prepare_threshold=None` diterapkan agar kompatibel dengan connection pooler (seperti Supabase pooler). Aplikasi memakai schema PostgreSQL `ob_app`.
+- **Migrasi otomatis**: pada mode lokal, `app.py` otomatis membuat schema `ob_app` (bila PostgreSQL), membuat tabel (`db.create_all()`), dan menambahkan kolom `foto_url` pada `request_pembersihan` jika belum ada. Di Vercel, migrasi saat startup dilewati kecuali `OB_RUN_MIGRATIONS=1` diatur agar cold start lebih cepat.
+- **Migrasi SQLite ke Supabase**: skrip `scripts/migrate_to_supabase.py` dapat digunakan untuk membuat schema `ob_app`, membuat seluruh tabel di PostgreSQL Supabase, dan memindahkan data dari `instance/ob.db`.
+- **Vercel (`vercel.json`)**: seluruh rute diarahkan ke `app.py` melalui `@vercel/python`. Pada Vercel, `DATABASE_URL` harus menunjuk ke database persisten dan `OB_SECRET` wajib diatur. Folder `/tmp/instance` bersifat sementara sehingga penyimpanan foto laporan OB di disk lokal tidak permanen pada lingkungan serverless.
 
-Contoh format URL:
+## Akun awal & Peran
 
-```env
-DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DATABASE
-```
-
-Di Vercel, konfigurasi `DATABASE_URL` harus menunjuk ke database persisten dan `OB_SECRET` wajib diatur. Folder runtime `/tmp/instance` bersifat sementara; foto yang disimpan di sana tidak menjadi penyimpanan permanen. Gunakan object storage persisten atau solusi penyimpanan foto lain sebelum mengandalkan foto pada deployment serverless.
-
-## Akun awal
-
-`seed.py` membuat akun dari `data/pengguna.csv`. Username dibentuk dari nama depan dalam huruf kecil; jika nama depan sama, skrip menambahkan angka. Akun Supervisor awal berasal dari baris Supervisor pada CSV. Password awal semua akun mengikuti `SEED_PASSWORD` (default `KBM-2026-ITSB`) dan wajib diganti ketika login pertama.
-
-Registrasi publik hanya menyediakan peran Client, Crew (cleaning), dan Gardener. Akun Supervisor dibuat dari data seed; Supervisor dapat mereset password pengguna ke password awal dan pengguna harus menggantinya saat login berikutnya.
+- Data pengguna awal berasal dari `data/pengguna.csv` dengan username huruf kecil yang dibentuk dari nama depan.
+- Registrasi publik (`/register`) hanya menyediakan peran **Client**, **Crew OB** (`ob_cleaning`), dan **Gardener** (`ob_taman`).
+- Akun **Supervisor** dibuat melalui data awal/database dan dapat mereset password pengguna lain kembali ke `SEED_PASSWORD`.
 
 ## Struktur proyek
 
 ```text
 ob_app/
-├── app.py                  # Aplikasi Flask, route, autentikasi, dan alur kerja
-├── models.py               # Model SQLAlchemy
-├── supabase_client.py      # Inisialisasi client Supabase opsional
-├── seed.py                 # Membuat tabel dan mengisi data awal
-├── migrate_to_supabase.py  # Skrip migrasi data SQLite ke PostgreSQL
-├── requirements.txt        # Dependensi Python
-├── base.env                # Contoh variabel environment
-├── data/                   # Data awal CSV
-├── static/                 # CSS dan logo
-├── templates/              # Template halaman Jinja2
-├── test_app.py             # Tes alur aplikasi
-├── test_supabase.py        # Skrip pemeriksaan koneksi Supabase
-└── vercel.json             # Konfigurasi deployment Vercel
+├── app.py                        # Aplikasi Flask, route, autentikasi, storage foto, dan alur kerja
+├── models.py                     # Model SQLAlchemy (User, Lokasi, Template, Penugasan, Laporan, LaporanItem, Foto, RequestPembersihan)
+├── supabase_client.py            # Inisialisasi client Supabase opsional
+├── requirements.txt              # Dependensi Python
+├── vercel.json                   # Konfigurasi deployment Vercel
+├── .gitignore                    # Pengecualian .venv, venv, .env, instance, uploads, cache
+├── data/                         # Dataset awal CSV
+│   ├── lokasi.csv
+│   ├── pengguna.csv
+│   └── template_tugas.csv
+├── scripts/                      # Skrip utilitas & pengujian
+│   ├── seed.py                   # Mengisi data awal dari CSV
+│   ├── migrate_to_supabase.py    # Migrasi data dari SQLite lokal ke PostgreSQL Supabase
+│   ├── test_app.py               # Tes otomatis alur aplikasi
+│   └── test_supabase.py          # Pemeriksaan koneksi ke tabel gedung di Supabase
+├── static/                       # Aset statis
+│   ├── logo.jpg
+│   └── style.css
+└── templates/                    # Template HTML Jinja2 (Tailwind CSS + style.css)
+    ├── base.html                 # Layout utama, sidebar collapsible, topbar, custom dropdown, back-link upgrader
+    ├── login.html                # Halaman login dengan branding & akun uji coba
+    ├── register.html             # Halaman registrasi akun baru
+    ├── ganti_password.html       # Halaman ubah password
+    ├── panduan.html              # Halaman panduan penggunaan sesuai peran
+    ├── dashboard.html            # Command Center Supervisor
+    ├── penugasan.html            # Pengaturan penugasan OB per ruangan
+    ├── checklist.html            # Manajemen master checklist
+    ├── pengguna.html             # Manajemen akun pengguna
+    ├── spv_request.html          # Pengelolaan & penugasan langsung permintaan klien
+    ├── hari_ini.html             # Daftar tugas harian petugas OB
+    ├── laporan.html              # Detail checklist, catatan, foto dokumentasi, dan review SPV
+    ├── client_overview.html      # Portal pengajuan permintaan & feed status tiket Client
+    └── client_ruangan.html       # Status kebersihan ruangan untuk Client
 ```
 
 ## Pengujian
 
-Dari folder `ob_app`, jalankan tes alur aplikasi dengan:
-
-```bash
-python test_app.py
-```
-
-`test_supabase.py` digunakan untuk memeriksa konfigurasi/koneksi Supabase dan memerlukan kredensial yang valid.
+Skrip pengujian berada di folder `scripts/`:
+- [`scripts/test_app.py`](scripts/test_app.py): pengujian otomatis alur login, akses berbasis peran, CSRF, unggah/kompresi foto, checklist, penugasan, dan pemeriksaan Supervisor menggunakan SQLite sementara (`OB_INSTANCE`).
+- [`scripts/test_supabase.py`](scripts/test_supabase.py): pemeriksaan koneksi dan query ke tabel `gedung` di Supabase (membutuhkan `SUPABASE_URL` dan `SUPABASE_KEY` yang valid).
