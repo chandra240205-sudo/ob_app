@@ -4,6 +4,7 @@ Satu class = satu tabel. Kalau mau tambah kolom/tabel baru, ubah file ini,
 lalu hapus instance/ob.db dan jalankan ulang `python seed.py` (selama masih tahap awal).
 """
 from flask_sqlalchemy import SQLAlchemy
+from datetime import datetime
 
 db = SQLAlchemy()
 
@@ -99,17 +100,16 @@ class Foto(db.Model):
 
 
 class RequestPembersihan(db.Model):
-    """Permintaan pembersihan ruangan dadakan dari pihak client/pengguna fasilitas."""
     __tablename__ = "request_pembersihan"
     id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(db.Integer, db.ForeignKey("pengguna.id"), nullable=False)
     lokasi_id = db.Column(db.Integer, db.ForeignKey("lokasi.id"), nullable=False)
-    waktu_buat = db.Column(db.DateTime, nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey("pengguna.id"), nullable=False)
     catatan = db.Column(db.Text, nullable=False)
-    status = db.Column(db.String(20), default="menunggu", nullable=False)  # menunggu / proses / selesai
+    foto_url = db.Column(db.Text)
+    status = db.Column(db.String(12), default="menunggu", nullable=False)  # menunggu / proses / selesai
+    waktu_buat = db.Column(db.DateTime, default=datetime.utcnow)
     waktu_selesai = db.Column(db.DateTime)
     catatan_selesai = db.Column(db.Text)
 
-    user = db.relationship("User")
     lokasi = db.relationship("Lokasi")
-
+    user = db.relationship("User", foreign_keys=[user_id])

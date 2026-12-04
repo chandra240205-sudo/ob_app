@@ -1,284 +1,211 @@
 {% extends "base.html" %}
-{% block title %}Dashboard Supervisor{% endblock %}
-{% block isi %}
+{% block title %}Command Center Supervisor{% endblock %}
 
+{% block topbar_left %}
+<div class="hidden md:flex items-center gap-2 text-xs font-semibold text-slate-500 truncate">
+  <span class="text-slate-900 font-extrabold">Monitoring Harian</span>
+  <span>&middot;</span>
+  <span class="text-[#0B6B88] font-bold">{{ tgl.strftime('%d %B %Y') }}</span>
+</div>
+{% endblock %}
+
+{% block topbar_right %}
+<div class="hidden xl:flex items-center gap-2">
+  <div class="relative w-64">
+    <svg xmlns="http://www.w3.org/2000/svg"
+      class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none"
+      viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+      <path stroke-linecap="round" stroke-linejoin="round"
+        d="M21 21l-4.35-4.35M16.65 10.82a5.83 5.83 0 11-11.66 0 5.83 5.83 0 0111.66 0z" />
+    </svg>
+    <input type="text" id="topSearchSpv" onkeyup="syncSearchSpv(this.value)" placeholder="Cari ruangan atau petugas..."
+      style="padding-left: 2.15rem !important;"
+      class="w-full !py-1.5 !pr-3 !text-xs !rounded-xl !bg-slate-100 focus:!bg-white">
+  </div>
+
+  <form method="get" class="flex items-center gap-1.5 bg-slate-100 px-2.5 py-1 rounded-xl border border-slate-200 m-0">
+    <input type="date" name="tgl" value="{{ tgl.isoformat() }}"
+      class="!border-0 !bg-transparent !p-0 !text-xs !font-bold text-slate-700 !shadow-none w-auto">
+    <button type="submit"
+      class="ws-btn !py-1 !px-2.5 !text-[11px] !font-bold !rounded-lg !bg-[#0B6B88] !text-white cursor-pointer">
+      Pilih
+    </button>
+  </form>
+
+  {% if adalah_hari_ini %}
+  <form method="post" action="{{ url_for('buat_hari_ini') }}" class="m-0">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <button type="submit"
+      class="ws-btn !py-1.5 !px-3.5 !text-xs !font-bold !rounded-xl !bg-emerald-600 hover:!bg-emerald-700 !text-white shadow-2xs cursor-pointer">
+      + Buat Laporan Hari Ini
+    </button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block sidebar_extra %}
+{% set gedung_map = {} %}
+{% for l in laporan %}
+{% set g_name = l.lokasi.gedung or 'Area Umum' %}
+{% set _ = gedung_map.setdefault(g_name, []) %}
+{% endfor %}
+
+{% if gedung_map %}
+<div class="sb-text space-y-1 pt-2 border-t border-white/10">
+  <div class="px-3 pb-1.5 flex items-center justify-between">
+    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Filter Gedung</span>
+    <button type="button" onclick="pilihGedungTree('', this)"
+      class="ws-btn text-[10px] font-bold text-cyan-300 hover:underline cursor-pointer">
+      Semua
+    </button>
+  </div>
+  {% for g_name in gedung_map.keys() %}
+  {% set cnt_g = laporan|selectattr('lokasi.gedung', 'equalto', g_name)|list|length %}
+  <button type="button" onclick="pilihGedungTree('{{ g_name|e }}', this)"
+    class="tree-item ws-btn w-full flex items-center justify-between px-3.5 py-2 rounded-full text-xs font-semibold text-slate-300 hover:bg-white/10 hover:text-white transition cursor-pointer">
+    <span class="truncate">{{ g_name }}</span>
+    <span class="text-[10px] font-bold text-slate-400">{{ cnt_g }}</span>
+  </button>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}
+
+{% block isi %}
 {% set total_lap = laporan|length %}
 {% set jml_selesai = laporan|selectattr('status', 'in', ['selesai', 'disetujui', 'terverifikasi'])|list|length %}
 {% set jml_proses = total_lap - jml_selesai %}
 {% set pct_total = ((jml_selesai / total_lap * 100)|round|int) if total_lap > 0 else 0 %}
 
-<!-- Header Utama -->
+<!-- Bar Kontrol Tanggal & Generate (layar <= xl) -->
 <div
-  class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 mb-6 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-  <div class="flex items-center gap-4">
-    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#0B6B88] to-[#083E50] p-0.5 shadow-sm shrink-0">
-      <img src="{{ url_for('static', filename='logo.jpg') }}" alt="Logo"
-        class="w-full h-full object-cover rounded-[14px]">
-    </div>
-    <div>
-      <div class="flex flex-wrap items-center gap-2">
-        <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight m-0">Dashboard Supervisor</h1>
-        <span
-          class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-          Monitoring Aktif
-        </span>
-      </div>
-      <p class="text-sm text-slate-500 m-0 mt-0.5">Evaluasi kebersihan harian seluruh gedung &amp; fasilitas kampus ITSB
-      </p>
-    </div>
-  </div>
+  class="flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs xl:hidden">
+  <form method="get" class="flex items-center gap-2 m-0">
+    <label for="tgl_m" class="text-xs font-bold text-slate-500 m-0">Tanggal:</label>
+    <input id="tgl_m" type="date" name="tgl" value="{{ tgl.isoformat() }}"
+      class="!py-1.5 !px-2.5 !text-xs !font-bold w-auto">
+    <button type="submit" class="!py-1.5 !px-3 !text-xs !font-bold rounded-lg">Muat</button>
+  </form>
 
-  <!-- Kontrol Tanggal & Generate -->
-  <div class="flex flex-wrap items-center gap-2.5">
-    <form method="get" class="flex items-center gap-1.5 bg-slate-50 p-1.5 rounded-xl border border-slate-200 m-0">
-      <label for="t" class="text-xs font-bold text-slate-500 pl-2 m-0">Tanggal:</label>
-      <input id="t" type="date" name="tgl" value="{{ tgl.isoformat() }}"
-        class="!border-0 !bg-transparent !py-1.5 !px-2 text-sm font-bold text-slate-800">
-      <button type="submit" class="!py-1.5 !px-3.5 text-xs font-bold rounded-lg">Tampilkan</button>
-    </form>
-
-    {% if adalah_hari_ini %}
-    <form method="post" action="{{ url_for('buat_hari_ini') }}" class="m-0"
-      title="Otomatis juga dibuat saat OB membuka aplikasi">
-      <input type="hidden" name="_csrf" value="{{ csrf_token }}">
-      <button type="submit"
-        class="!bg-emerald-600 hover:!bg-emerald-700 text-xs font-bold !py-2.5 !px-4 rounded-xl shadow-sm">
-        + Buat Laporan Hari Ini
-      </button>
-    </form>
-    {% endif %}
-  </div>
+  {% if adalah_hari_ini %}
+  <form method="post" action="{{ url_for('buat_hari_ini') }}" class="m-0">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <button type="submit" class="ok !py-1.5 !px-3.5 !text-xs !font-bold rounded-xl">+ Buat Laporan Hari Ini</button>
+  </form>
+  {% endif %}
 </div>
 
-<!-- Banner Peringatan Penting -->
+<!-- Alert Singkat Penugasan & Request -->
 {% if belum_ditugaskan or pending_requests %}
-<div class="space-y-3 mb-6">
+<div class="grid grid-cols-1 md:grid-cols-2 gap-3">
   {% if belum_ditugaskan %}
-  <div
-    class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-    <div class="flex items-center gap-3 text-sm">
-      <span
-        class="w-8 h-8 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center font-extrabold shrink-0">!</span>
-      <div>
-        <strong class="block font-bold">Penugasan Belum Lengkap</strong>
-        <span class="text-rose-700 text-xs">{{ belum_ditugaskan }} ruangan belum memiliki petugas OB penanggung
-          jawab.</span>
-      </div>
+  <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-between gap-3">
+    <div class="text-xs text-rose-900">
+      <strong class="font-extrabold block">{{ belum_ditugaskan }} Ruangan Belum Bertugas</strong>
+      <span>Segera tetapkan OB agar jadwal harian berjalan.</span>
     </div>
     <a href="{{ url_for('penugasan') }}"
-      class="inline-flex items-center justify-center px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-700 transition shrink-0">
-      Atur Penugasan &rarr;
+      class="px-3 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-700 shrink-0 no-underline">
+      Atur &rarr;
     </a>
   </div>
   {% endif %}
-
   {% if pending_requests %}
-  <div
-    class="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-950 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-    <div class="flex items-center gap-3 text-sm">
-      <span
-        class="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center font-extrabold shrink-0">⚡</span>
-      <div>
-        <strong class="block font-bold">Permintaan Pembersihan Klien</strong>
-        <span class="text-amber-800 text-xs">Ada {{ pending_requests }} permintaan kebersihan dadakan dari klien yang
-          menunggu tindak lanjut.</span>
-      </div>
+  <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-3">
+    <div class="text-xs text-amber-950">
+      <strong class="font-extrabold block">{{ pending_requests }} Permintaan Klien Baru</strong>
+      <span>Menunggu penugasan atau konfirmasi penyelesaian.</span>
     </div>
     <a href="{{ url_for('daftar_request_spv') }}"
-      class="inline-flex items-center justify-center px-4 py-2 rounded-xl bg-amber-600 text-white text-xs font-bold hover:bg-amber-700 transition shrink-0">
-      Kelola Permintaan &rarr;
+      class="px-3 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-bold hover:bg-amber-700 shrink-0 no-underline">
+      Buka &rarr;
     </a>
   </div>
   {% endif %}
 </div>
 {% endif %}
 
-<!-- 4 Kartu KPI Utama -->
-<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-  <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm relative overflow-hidden">
-    <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Total Jadwal Ruangan</div>
-    <div class="mt-2 flex items-baseline justify-between">
-      <span class="text-3xl font-extrabold text-slate-900">{{ total_lap }}</span>
-      <span class="text-xs font-semibold text-slate-500">ruangan</span>
+<!-- 4 KARTU KPI RINGKAS -->
+<div class="grid grid-cols-2 xl:grid-cols-4 gap-3.5">
+  <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
+    <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Total Ruangan</div>
+    <div class="mt-1.5 flex items-baseline justify-between">
+      <span class="text-2xl sm:text-3xl font-extrabold text-slate-900">{{ total_lap }}</span>
+      <span class="text-xs font-semibold text-slate-400">jadwal</span>
     </div>
-    <div class="mt-3 text-[11px] text-slate-400">{{ tgl.strftime('%d %B %Y') }}</div>
   </div>
 
-  <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-    <div class="text-xs font-bold uppercase tracking-wider text-emerald-600">Selesai Dibersihkan</div>
-    <div class="mt-2 flex items-baseline justify-between">
-      <span class="text-3xl font-extrabold text-emerald-600">{{ jml_selesai }}</span>
-      <span
-        class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-        {{ pct_total }}%
-      </span>
+  <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
+    <div class="flex items-center justify-between">
+      <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700">Persentase Selesai</span>
+      <span class="text-xs font-extrabold text-emerald-700">{{ pct_total }}%</span>
     </div>
-    <div class="w-full h-1.5 bg-slate-100 rounded-full mt-3 overflow-hidden">
+    <div class="mt-1.5 flex items-baseline justify-between">
+      <span class="text-2xl sm:text-3xl font-extrabold text-emerald-600">{{ jml_selesai }}</span>
+      <span class="text-xs font-semibold text-slate-400">selesai</span>
+    </div>
+    <div class="w-full h-1.5 bg-slate-100 rounded-full mt-2.5 overflow-hidden">
       <div class="h-full bg-emerald-500 rounded-full" style="width: {{ pct_total }}%"></div>
     </div>
   </div>
 
-  <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-    <div class="text-xs font-bold uppercase tracking-wider text-amber-600">Belum / Sedang Proses</div>
-    <div class="mt-2 flex items-baseline justify-between">
-      <span class="text-3xl font-extrabold text-amber-600">{{ jml_proses }}</span>
-      <span class="text-xs font-semibold text-slate-500">ruangan</span>
-    </div>
-    <div class="mt-3 text-[11px] text-slate-400">Menunggu penyelesaian OB</div>
-  </div>
-
-  <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-    <div class="text-xs font-bold uppercase tracking-wider text-[#0B6B88]">Personel Bertugas</div>
-    <div class="mt-2 flex items-baseline justify-between">
-      <span class="text-3xl font-extrabold text-[#0B6B88]">{{ per_ob|length }}</span>
-      <span class="text-xs font-semibold text-slate-500">petugas OB</span>
-    </div>
-    <div class="mt-3 text-[11px] text-slate-400">Terjadwal pada tanggal ini</div>
-  </div>
-</div>
-
-<!-- Grid Progres Petugas & Distribusi Status -->
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-6">
-  <div class="lg:col-span-2 bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm">
-    <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
-      <div>
-        <h2 class="text-base font-extrabold text-slate-900 m-0">Capaian Kerja per Petugas (OB)</h2>
-        <p class="text-xs text-slate-400 m-0 mt-0.5">Persentase ruangan yang telah diselesaikan masing-masing petugas
-        </p>
-      </div>
-    </div>
-    <div class="space-y-4">
-      {% for nama, d in per_ob.items() %}
-      {% set pct = (d.selesai / d.total * 100)|round|int if d.total > 0 else 0 %}
-      <div class="p-3.5 rounded-xl bg-slate-50/70 border border-slate-100">
-        <div class="flex items-center justify-between text-sm mb-2">
-          <div class="flex items-center gap-2.5">
-            <span
-              class="w-7 h-7 rounded-full bg-[#0B6B88] text-white font-bold text-xs flex items-center justify-center uppercase shadow-sm">
-              {{ nama[0] if nama else 'O' }}
-            </span>
-            <span class="font-bold text-slate-800">{{ nama }}</span>
-          </div>
-          <div class="text-xs font-bold">
-            <span class="text-slate-600">{{ d.selesai }} dari {{ d.total }} ruangan</span>
-            <span
-              class="ml-1.5 px-2 py-0.5 rounded-md {{ 'bg-emerald-100 text-emerald-800' if pct == 100 else 'bg-cyan-100 text-[#0B6B88]' }}">
-              {{ pct }}%
-            </span>
-          </div>
-        </div>
-        <div class="w-full h-2.5 bg-slate-200/80 rounded-full overflow-hidden">
-          <div
-            class="h-full rounded-full transition-all duration-500 {{ 'bg-emerald-500' if pct == 100 else 'bg-[#0B6B88]' }}"
-            style="width: {{ pct }}%"></div>
-        </div>
-      </div>
-      {% else %}
-      <div class="py-10 text-center text-sm text-slate-400">Belum ada laporan petugas pada tanggal ini.</div>
-      {% endfor %}
+  <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
+    <div class="text-[11px] font-extrabold uppercase tracking-wider text-amber-700">Sedang Proses</div>
+    <div class="mt-1.5 flex items-baseline justify-between">
+      <span class="text-2xl sm:text-3xl font-extrabold text-amber-600">{{ jml_proses }}</span>
+      <span class="text-xs font-semibold text-slate-400">ruangan</span>
     </div>
   </div>
 
-  <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
-    <div>
-      <div class="mb-4 pb-3 border-b border-slate-100">
-        <h2 class="text-base font-extrabold text-slate-900 m-0">Ringkasan Status</h2>
-        <p class="text-xs text-slate-400 m-0 mt-0.5">Rekap kondisi seluruh ruangan</p>
-      </div>
-      <div class="space-y-2.5">
-        {% for s, label in STATUS_LABEL.items() %}
-        {% set count_s = laporan|selectattr('status', 'equalto', s)|list|length %}
-        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100">
-          <span class="chip {{ s }} !m-0 text-xs font-bold px-2.5 py-1 rounded-lg">{{ label }}</span>
-          <span class="text-lg font-extrabold text-slate-800">{{ count_s }}</span>
-        </div>
-        {% endfor %}
-      </div>
-    </div>
-    <div class="mt-4 pt-3 border-t border-slate-100 text-xs text-slate-400 flex justify-between">
-      <span>Total terdata</span>
-      <span class="font-bold text-slate-700">{{ total_lap }} Ruangan</span>
+  <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
+    <div class="text-[11px] font-extrabold uppercase tracking-wider text-[#0B6B88]">Jumlah OB Bertugas</div>
+    <div class="mt-1.5 flex items-baseline justify-between">
+      <span class="text-2xl sm:text-3xl font-extrabold text-[#0B6B88]">{{ per_ob|length }}</span>
+      <span class="text-xs font-semibold text-slate-400">petugas</span>
     </div>
   </div>
 </div>
 
-<!-- Tabel Detail Laporan Ruangan -->
-<div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-visible">
-  <div class="p-5 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-3">
-    <div>
-      <h2 class="text-base font-extrabold text-slate-900 m-0">Daftar Laporan Kebersihan Ruangan</h2>
-      <p class="text-xs text-slate-500 m-0 mt-0.5">Klik nama ruangan untuk memeriksa detail checklist dan foto
-        dokumentasi</p>
+<!-- VIEW SWITCHER TABS: DAFTAR LAPORAN | PROGRES PER OB | TIMELINE PENGERJAAN -->
+<div class="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+  <div
+    class="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+    <div class="inline-flex items-center p-1 rounded-xl bg-slate-100 border border-slate-200/80 self-start">
+      <button type="button" onclick="switchSpvView('list', this)"
+        class="spv-tab ws-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-[#0A2540] text-white shadow-2xs cursor-pointer">
+        Daftar Laporan
+      </button>
+      <button type="button" onclick="switchSpvView('ob', this)"
+        class="spv-tab ws-btn px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 cursor-pointer">
+        Progres per OB
+      </button>
+      <button type="button" onclick="switchSpvView('timeline', this)"
+        class="spv-tab ws-btn px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 cursor-pointer">
+        Timeline Pengerjaan
+      </button>
     </div>
 
-    <div class="flex flex-wrap items-center gap-2.5">
-      <!-- Custom Modern Dropdown Status -->
-      <div class="relative" id="statusDropdownWrapper">
-        <input type="hidden" id="filterStatusDash" value="">
-        <div role="button" tabindex="0" id="statusDropdownBtn" onclick="toggleStatusMenu()"
-          class="cursor-pointer select-none flex items-center justify-between gap-3 min-w-[180px] bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 px-3.5 py-2 rounded-xl text-xs font-bold transition">
-          <span class="flex items-center gap-2">
-            <span id="statusDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
-            <span id="statusLabelText">Semua Status</span>
-          </span>
-          <svg id="statusChevron" xmlns="http://www.w3.org/2000/svg"
-            class="w-4 h-4 text-slate-400 transition-transform duration-200" fill="none" viewBox="0 0 24 24"
-            stroke="currentColor" stroke-width="2.2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-          </svg>
-        </div>
-
-        <!-- Panel Menu Melayang (pakai div agar tidak ketimpa CSS button:hover) -->
-        <div id="statusDropdownMenu"
-          class="hidden absolute right-0 mt-2 w-52 bg-white rounded-2xl border border-slate-200 shadow-xl shadow-slate-900/10 py-1.5 z-30">
-          <div onclick="pilihStatus('', 'Semua Status', 'bg-slate-400', this)"
-            class="status-opt cursor-pointer select-none flex items-center justify-between px-3.5 py-2.5 text-xs font-bold text-[#0B6B88] bg-cyan-50/70 hover:bg-cyan-50 transition">
-            <span class="flex items-center gap-2.5">
-              <span class="w-2 h-2 rounded-full bg-slate-400"></span>
-              Semua Status
-            </span>
-            <span class="check-icon text-[#0B6B88] font-extrabold">✓</span>
-          </div>
-
-          {% for s, label in STATUS_LABEL.items() %}
-          {% set dot_color = 'bg-emerald-500' if s in ['selesai', 'disetujui', 'terverifikasi'] else 'bg-amber-500' if s
-          in ['dikerjakan', 'proses'] else 'bg-rose-500' %}
-          <div onclick="pilihStatus('{{ label|lower }}', '{{ label }}', '{{ dot_color }}', this)"
-            class="status-opt cursor-pointer select-none flex items-center justify-between px-3.5 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition">
-            <span class="flex items-center gap-2.5">
-              <span class="w-2 h-2 rounded-full {{ dot_color }}"></span>
-              {{ label }}
-            </span>
-            <span class="check-icon hidden text-[#0B6B88] font-extrabold">✓</span>
-          </div>
-          {% endfor %}
-        </div>
-      </div>
-
-      <!-- Input Pencarian (inline padding-left agar tidak tertindih ikon) -->
-      <div class="relative w-full sm:w-64">
-        <svg xmlns="http://www.w3.org/2000/svg"
-          class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none"
-          viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-          <path stroke-linecap="round" stroke-linejoin="round"
-            d="M21 21l-4.35-4.35M16.65 10.82a5.83 5.83 0 11-11.66 0 5.83 5.83 0 0111.66 0z" />
-        </svg>
-        <input type="text" id="filterRuangan" onkeyup="filterTabelDash()" placeholder="Cari ruangan atau OB..."
-          style="padding-left: 2.4rem !important;"
-          class="w-full !text-xs !py-2 !pr-3.5 !rounded-xl !bg-slate-50 focus:!bg-white">
-      </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <span id="activeAreaBadge"
+        class="px-2.5 py-1 rounded-lg text-xs font-bold bg-cyan-50 text-[#084c61] border border-cyan-200">
+        Semua Gedung
+      </span>
+      <input type="text" id="filterRuangan" onkeyup="applySpvFilters()" placeholder="Cari ruangan / OB..."
+        class="w-full sm:w-52 !py-1.5 !px-3 !text-xs !rounded-xl">
     </div>
   </div>
 
-  <div class="overflow-x-auto rounded-b-2xl">
-    <table id="tabelLaporan" class="!border-0 !rounded-none">
+  <!-- VIEW 1: DAFTAR LAPORAN -->
+  <div id="view-list" class="spv-view overflow-x-auto">
+    <table id="tabelLaporan" class="tabel !border-0 !rounded-none">
       <thead>
         <tr>
-          <th class="text-left">Ruangan &amp; Gedung</th>
-          <th class="text-left">Petugas OB</th>
-          <th class="text-center">Progress Checklist</th>
-          <th class="text-center">Dokumentasi</th>
+          <th>Ruangan</th>
+          <th>Gedung &amp; Lantai</th>
+          <th>Petugas OB</th>
+          <th class="text-center">Checklist</th>
+          <th class="text-center">Foto</th>
           <th class="text-right">Status</th>
         </tr>
       </thead>
@@ -286,96 +213,140 @@
         {% for l in laporan %}
         {% set item_done = l.items|selectattr('selesai')|list|length %}
         {% set item_total = l.items|length %}
-        <tr data-status="{{ STATUS_LABEL[l.status]|lower }}">
+        <tr class="spv-row" data-gedung="{{ l.lokasi.gedung or 'Area Umum' }}">
           <td>
             <a href="{{ url_for('laporan', lap_id=l.id) }}" class="font-bold text-[#0B6B88] hover:underline text-sm">
               {{ l.lokasi.nama }}
             </a>
-            <div class="text-xs text-slate-400 mt-0.5">
-              {{ l.lokasi.gedung }} {% if l.lokasi.lantai not in ('-', 'semua') %}&middot; Lantai {{ l.lokasi.lantai
-              }}{% endif %}
-            </div>
           </td>
-          <td>
-            <div class="flex items-center gap-2">
-              <span
-                class="w-6 h-6 rounded-full bg-slate-100 text-slate-600 font-bold text-[11px] flex items-center justify-center uppercase">
-                {{ l.user.nama[0] if l.user.nama else '?' }}
-              </span>
-              <span class="font-semibold text-slate-700">{{ l.user.nama }}</span>
-            </div>
+          <td class="text-xs font-semibold text-slate-600">
+            {{ l.lokasi.gedung }}{% if l.lokasi.lantai not in ('-', 'semua') %} &middot; Lt. {{ l.lokasi.lantai }}{%
+            endif %}
           </td>
-          <td class="text-center">
-            <span
-              class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold {{ 'bg-emerald-50 text-emerald-700 border border-emerald-200' if item_done == item_total and item_total > 0 else 'bg-slate-100 text-slate-700' }}">
-              {{ item_done }}/{{ item_total }} butir
-            </span>
-          </td>
-          <td class="text-center">
-            <span
-              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold {{ 'bg-sky-50 text-sky-700' if l.fotos|length > 0 else 'text-slate-400' }}">
-              📷 {{ l.fotos|length }} foto
-            </span>
-          </td>
+          <td class="text-xs font-bold text-slate-800">{{ l.user.nama }}</td>
+          <td class="text-center text-xs font-bold text-slate-700">{{ item_done }}/{{ item_total }}</td>
+          <td class="text-center text-xs font-semibold text-slate-500">{{ l.fotos|length }} foto</td>
           <td class="text-right">
-            <span class="chip {{ l.status }} text-xs font-bold px-2.5 py-1 rounded-lg">{{ STATUS_LABEL[l.status]
-              }}</span>
+            <span class="chip {{ l.status }}">{{ STATUS_LABEL[l.status] }}</span>
           </td>
         </tr>
         {% else %}
         <tr>
-          <td colspan="5" class="text-center py-10 text-slate-400 text-sm">Tidak ada data ruangan untuk tanggal ini.
+          <td colspan="6" class="text-center py-10 text-sm text-slate-400">
+            Belum ada laporan untuk tanggal ini. Klik <strong>+ Buat Laporan Hari Ini</strong> untuk memulai.
           </td>
         </tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
+
+  <!-- VIEW 2: PROGRES PER OB -->
+  <div id="view-ob" class="spv-view hidden p-5">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      {% for nama, d in per_ob.items() %}
+      {% set pct_ob = (d.selesai / d.total * 100)|round|int if d.total > 0 else 0 %}
+      <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+        <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center gap-2.5">
+            <span
+              class="w-8 h-8 rounded-full bg-[#0A2540] text-cyan-200 font-extrabold text-xs flex items-center justify-center uppercase">
+              {{ nama[0] if nama else 'O' }}
+            </span>
+            <div>
+              <div class="text-sm font-extrabold text-slate-900">{{ nama }}</div>
+              <div class="text-xs text-slate-500">{{ d.selesai }} selesai dari {{ d.total }} ruangan</div>
+            </div>
+          </div>
+          <span
+            class="px-2.5 py-1 rounded-lg text-xs font-extrabold {{ 'bg-emerald-100 text-emerald-800' if pct_ob == 100 else 'bg-cyan-100 text-[#084c61]' }}">
+            {{ pct_ob }}%
+          </span>
+        </div>
+        <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+          <div class="h-full rounded-full {{ 'bg-emerald-500' if pct_ob == 100 else 'bg-[#0B6B88]' }}"
+            style="width: {{ pct_ob }}%"></div>
+        </div>
+      </div>
+      {% else %}
+      <div class="col-span-full py-10 text-center text-sm text-slate-400">
+        Belum ada data beban kerja OB pada tanggal ini.
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- VIEW 3: TIMELINE PENGERJAAN -->
+  <div id="view-timeline" class="spv-view hidden p-5 space-y-3">
+    {% for l in laporan %}
+    {% set done_t = l.items|selectattr('selesai')|list|length %}
+    {% set tot_t = l.items|length %}
+    {% set pct_t = ((done_t / tot_t * 100)|round|int) if tot_t > 0 else 0 %}
+    <div
+      class="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="min-w-0 sm:w-64">
+        <a href="{{ url_for('laporan', lap_id=l.id) }}"
+          class="text-sm font-extrabold text-[#0B6B88] hover:underline truncate block">
+          {{ l.lokasi.nama }}
+        </a>
+        <div class="text-xs text-slate-500">{{ l.user.nama }} &middot; {{ l.lokasi.gedung }}</div>
+      </div>
+
+      <div class="flex-1 flex items-center gap-3">
+        <div class="flex-1 h-3 bg-slate-200 rounded-full overflow-hidden">
+          <div
+            class="h-full rounded-full {{ 'bg-emerald-500' if l.status in ['selesai', 'disetujui', 'terverifikasi'] else 'bg-amber-500' if pct_t > 0 else 'bg-slate-300' }}"
+            style="width: {{ 100 if l.status in ['selesai', 'disetujui', 'terverifikasi'] else pct_t }}%"></div>
+        </div>
+        <span class="text-xs font-bold text-slate-600 w-16 text-right">{{ done_t }}/{{ tot_t }}</span>
+      </div>
+
+      <span class="chip {{ l.status }} shrink-0">{{ STATUS_LABEL[l.status] }}</span>
+    </div>
+    {% else %}
+    <div class="py-10 text-center text-sm text-slate-400">
+      Belum ada timeline pengerjaan untuk tanggal ini.
+    </div>
+    {% endfor %}
+  </div>
 </div>
 
 <script>
-  function toggleStatusMenu() {
-    const menu = document.getElementById('statusDropdownMenu');
-    const chevron = document.getElementById('statusChevron');
-    menu.classList.toggle('hidden');
-    chevron.classList.toggle('rotate-180');
-  }
+  let selectedGedung = "";
 
-  function pilihStatus(val, label, dotClass, el) {
-    document.getElementById('filterStatusDash').value = val;
-    document.getElementById('statusLabelText').textContent = label;
-    document.getElementById('statusDot').className = 'w-2 h-2 rounded-full ' + dotClass;
-
-    document.querySelectorAll('.status-opt').forEach(opt => {
-      opt.classList.remove('text-[#0B6B88]', 'bg-cyan-50/70', 'font-bold');
-      opt.classList.add('text-slate-700', 'font-semibold');
-      opt.querySelector('.check-icon').classList.add('hidden');
+  function switchSpvView(name, btn) {
+    document.querySelectorAll(".spv-tab").forEach(b => {
+      b.classList.remove("bg-[#0A2540]", "text-white", "shadow-2xs");
+      b.classList.add("text-slate-600");
     });
-    el.classList.add('text-[#0B6B88]', 'bg-cyan-50/70', 'font-bold');
-    el.classList.remove('text-slate-700', 'font-semibold');
-    el.querySelector('.check-icon').classList.remove('hidden');
+    btn.classList.remove("text-slate-600");
+    btn.classList.add("bg-[#0A2540]", "text-white", "shadow-2xs");
 
-    document.getElementById('statusDropdownMenu').classList.add('hidden');
-    document.getElementById('statusChevron').classList.remove('rotate-180');
-    filterTabelDash();
+    document.querySelectorAll(".spv-view").forEach(v => v.classList.add("hidden"));
+    document.getElementById("view-" + name).classList.remove("hidden");
   }
 
-  document.addEventListener('click', function (e) {
-    const wrapper = document.getElementById('statusDropdownWrapper');
-    if (wrapper && !wrapper.contains(e.target)) {
-      document.getElementById('statusDropdownMenu').classList.add('hidden');
-      document.getElementById('statusChevron').classList.remove('rotate-180');
-    }
-  });
+  function pilihGedungTree(gedung, el) {
+    selectedGedung = gedung;
+    document.querySelectorAll(".tree-item").forEach(b => b.classList.remove("bg-white/15", "text-white"));
+    if (el && gedung) el.classList.add("bg-white/15", "text-white");
+    document.getElementById("activeAreaBadge").textContent = gedung ? gedung : "Semua Gedung";
+    applySpvFilters();
+  }
 
-  function filterTabelDash() {
-    const q = document.getElementById('filterRuangan').value.toLowerCase();
-    const st = document.getElementById('filterStatusDash').value.toLowerCase();
-    document.querySelectorAll('#tabelLaporan tbody tr').forEach(row => {
-      if (!row.dataset.status) return;
-      const cocokText = row.innerText.toLowerCase().includes(q);
-      const cocokStatus = !st || row.dataset.status === st;
-      row.style.display = (cocokText && cocokStatus) ? '' : 'none';
+  function syncSearchSpv(val) {
+    const inp = document.getElementById("filterRuangan");
+    if (inp) inp.value = val;
+    applySpvFilters();
+  }
+
+  function applySpvFilters() {
+    const q = (document.getElementById("filterRuangan")?.value || "").toLowerCase();
+    document.querySelectorAll("#tabelLaporan tbody tr.spv-row").forEach(row => {
+      const g = row.dataset.gedung || "";
+      const matchGedung = !selectedGedung || g === selectedGedung;
+      const matchText = !q || row.innerText.toLowerCase().includes(q);
+      row.style.display = (matchGedung && matchText) ? "" : "none";
     });
   }
 </script>

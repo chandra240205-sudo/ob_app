@@ -7,284 +7,414 @@
   <title>{% block title %}ITSB CLEAN{% endblock %} — ITSB CLEAN</title>
   <link rel="icon" type="image/jpeg" href="{{ url_for('static', filename='logo.jpg') }}">
   <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
     rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   <style>
     body {
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      background-color: #f8fafc;
-      color: #0f172a;
-      margin: 0;
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
     }
 
-    /* Override gaya bawaan style.css agar selaras dengan tema modern */
-    main {
-      max-width: 1280px !important;
-      margin: 0 auto !important;
-      padding: 1.5rem 1rem 3.5rem !important;
+    main.ws-main {
+      min-width: 0;
+      flex: 1 1 auto;
     }
 
-    @media (min-width: 640px) {
-      main {
-        padding: 2rem 1.5rem 4rem !important;
-      }
+    /* State Collapse Sidebar ala Gemini */
+    #appSidebar {
+      width: 264px;
+      transition: width 0.22s cubic-bezier(0.4, 0, 0.2, 1);
     }
 
-    /* Kartu & Tabel bawaan dari halaman lain tetap tampil rapi & modern */
-    .card,
-    section.card {
-      background: #ffffff !important;
-      border: 1px solid #e2e8f0 !important;
-      border-radius: 1rem !important;
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+    #appSidebar.is-collapsed {
+      width: 72px;
     }
 
-    table {
-      width: 100%;
-      border-collapse: separate;
-      border-spacing: 0;
-      background: #ffffff;
-      border-radius: 0.875rem;
-      overflow: hidden;
-      border: 1px solid #e2e8f0;
+    #appSidebar.is-collapsed .sb-brand-link,
+    #appSidebar.is-collapsed .sb-text,
+    #appSidebar.is-collapsed .sb-section,
+    #appSidebar.is-collapsed .sb-badge-pill,
+    #appSidebar.is-collapsed .sb-brand-text {
+      display: none !important;
     }
 
-    th {
-      background: #f1f5f9 !important;
-      color: #475569 !important;
-      font-size: 0.75rem !important;
-      font-weight: 700 !important;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      padding: 0.75rem 1rem !important;
-      border-bottom: 1px solid #e2e8f0 !important;
+    #appSidebar.is-collapsed .sb-header {
+      justify-content: center;
+      padding-left: 0;
+      padding-right: 0;
     }
 
-    td {
-      padding: 0.75rem 1rem !important;
-      border-bottom: 1px solid #f1f5f9 !important;
-      font-size: 0.875rem;
-      color: #1e293b;
+    #appSidebar.is-collapsed .sb-link {
+      justify-content: center;
+      padding-left: 0;
+      padding-right: 0;
     }
 
-    tr:last-child td {
-      border-bottom: none !important;
+    #appSidebar.is-collapsed .sb-footer-card {
+      justify-content: center;
+      padding: 0.5rem;
     }
 
-    tr:hover td {
-      background-color: #f8fafc;
+    .sb-scroll::-webkit-scrollbar {
+      width: 5px;
     }
 
-    /* Tombol bawaan */
-    button:not(.nav-btn),
-    .btn {
-      background-color: #0B6B88;
-      color: #ffffff;
-      border: none;
-      border-radius: 0.65rem;
-      font-weight: 600;
-      padding: 0.55rem 1rem;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-
-    button:not(.nav-btn):hover,
-    .btn:hover {
-      background-color: #08536B;
-    }
-
-    button.sec,
-    .btn.sec {
-      background-color: #f1f5f9 !important;
-      color: #334155 !important;
-      border: 1px solid #cbd5e1 !important;
-    }
-
-    button.sec:hover,
-    .btn.sec:hover {
-      background-color: #e2e8f0 !important;
-    }
-
-    button.danger,
-    .btn.danger {
-      background-color: #dc2626 !important;
-      color: #fff !important;
-    }
-
-    /* Input & Select bawaan */
-    input:not([type="checkbox"]):not([type="radio"]),
-    select,
-    textarea {
-      border: 1px solid #cbd5e1 !important;
-      border-radius: 0.65rem !important;
-      padding: 0.55rem 0.85rem !important;
-      font-size: 0.875rem !important;
-      background-color: #ffffff;
-    }
-
-    input:focus,
-    select:focus,
-    textarea:focus {
-      outline: none !important;
-      border-color: #0B6B88 !important;
-      box-shadow: 0 0 0 3px rgba(11, 107, 136, 0.15) !important;
+    .sb-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
     }
   </style>
 </head>
 
-<body class="min-h-screen bg-slate-50 text-slate-900 antialiased">
+{% set ep = request.endpoint %}
+{% set is_ob_field = user and user.peran not in ['supervisor', 'client'] and ep == 'hari_ini_ob' %}
+{% set show_sidebar = user and ep != 'login' %}
 
-  <!-- ================= NAVBAR MODERN STICKY ================= -->
-  <header
-    class="sticky top-0 z-40 bg-gradient-to-r from-[#0B6B88] via-[#08536B] to-[#0B3C4D] text-white shadow-md shadow-slate-900/10 border-b border-white/10">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+<body class="min-h-screen bg-[#f1f5f9] text-slate-900 antialiased selection:bg-cyan-100 selection:text-[#084c61]">
 
-      <!-- Brand Logo -->
-      <a href="{{ url_for('index') }}" class="flex items-center gap-3 group shrink-0">
-        <div class="bg-white p-1.5 rounded-xl shadow-sm group-hover:scale-105 transition">
-          <img src="{{ url_for('static', filename='logo.jpg') }}" alt="Logo ITSB CLEAN" class="w-7 h-7 object-contain">
-        </div>
-        <div class="leading-tight">
-          <span class="font-extrabold tracking-wide text-base sm:text-lg block">ITSB CLEAN</span>
-          <span class="hidden sm:block text-[10px] text-cyan-200/80 font-medium tracking-wider uppercase">Operasional
-            Kampus</span>
-        </div>
-      </a>
+  {% if show_sidebar %}
+  <div class="min-h-screen flex">
 
-      {% if user %}
-      <!-- Desktop Navigation Menu -->
-      <nav class="hidden md:flex items-center gap-1.5">
-        {% set ep = request.endpoint %}
-        {% if user.peran == 'supervisor' %}
-        <a href="{{ url_for('dashboard') }}"
-          class="px-3.5 py-2 rounded-xl text-sm font-semibold transition {{ 'bg-white text-[#0B6B88] shadow-sm' if ep == 'dashboard' else 'text-cyan-50/90 hover:bg-white/10 hover:text-white' }}">
-          Dashboard
-        </a>
-        <a href="{{ url_for('penugasan') }}"
-          class="px-3.5 py-2 rounded-xl text-sm font-semibold transition {{ 'bg-white text-[#0B6B88] shadow-sm' if ep == 'penugasan' else 'text-cyan-50/90 hover:bg-white/10 hover:text-white' }}">
-          Penugasan
-        </a>
-        <a href="{{ url_for('kelola_template') }}"
-          class="px-3.5 py-2 rounded-xl text-sm font-semibold transition {{ 'bg-white text-[#0B6B88] shadow-sm' if ep == 'kelola_template' else 'text-cyan-50/90 hover:bg-white/10 hover:text-white' }}">
-          Checklist
-        </a>
-        <a href="{{ url_for('kelola_pengguna') }}"
-          class="px-3.5 py-2 rounded-xl text-sm font-semibold transition {{ 'bg-white text-[#0B6B88] shadow-sm' if ep == 'kelola_pengguna' else 'text-cyan-50/90 hover:bg-white/10 hover:text-white' }}">
-          Pengguna
-        </a>
-        <a href="{{ url_for('daftar_request_spv') }}"
-          class="px-3.5 py-2 rounded-xl text-sm font-semibold transition {{ 'bg-white text-[#0B6B88] shadow-sm' if ep == 'daftar_request_spv' else 'text-cyan-50/90 hover:bg-white/10 hover:text-white' }}">
-          Permintaan Klien
-        </a>
-        {% elif user.peran == 'client' %}
-        <a href="{{ url_for('client_overview') }}"
-          class="px-3.5 py-2 rounded-xl text-sm font-semibold transition {{ 'bg-white text-[#0B6B88] shadow-sm' if ep == 'client_overview' else 'text-cyan-50/90 hover:bg-white/10 hover:text-white' }}">
-          Permintaan Saya
-        </a>
-        <a href="{{ url_for('client_ruangan') }}"
-          class="px-3.5 py-2 rounded-xl text-sm font-semibold transition {{ 'bg-white text-[#0B6B88] shadow-sm' if ep == 'client_ruangan' else 'text-cyan-50/90 hover:bg-white/10 hover:text-white' }}">
-          Status Ruangan
-        </a>
-        {% else %}
-        <a href="{{ url_for('hari_ini_ob') }}"
-          class="px-3.5 py-2 rounded-xl text-sm font-semibold transition {{ 'bg-white text-[#0B6B88] shadow-sm' if ep == 'hari_ini_ob' else 'text-cyan-50/90 hover:bg-white/10 hover:text-white' }}">
-          Tugas Hari Ini
-        </a>
-        {% endif %}
-        <a href="{{ url_for('ganti_password') }}"
-          class="px-3.5 py-2 rounded-xl text-sm font-semibold transition {{ 'bg-white text-[#0B6B88] shadow-sm' if ep == 'ganti_password' else 'text-cyan-50/90 hover:bg-white/10 hover:text-white' }}">
-          Password
-        </a>
-      </nav>
+    <!-- ================= UNIFIED GEMINI-STYLE SIDEBAR ================= -->
+    <aside id="appSidebar"
+      class="hidden lg:flex flex-col shrink-0 bg-[#0A2540] text-slate-200 sticky top-0 h-screen border-r border-slate-800/80 select-none z-40">
 
-      <!-- User Profile Pill & Logout -->
-      <div class="flex items-center gap-2.5">
-        <div class="hidden sm:flex items-center gap-2.5 bg-white/10 border border-white/15 px-3 py-1.5 rounded-full">
-          <div
-            class="w-6 h-6 rounded-full bg-cyan-300 text-[#084C61] font-extrabold text-xs flex items-center justify-center uppercase">
-            {{ user.nama[0] if user.nama else 'U' }}
+      <!-- Header Sidebar: Brand + Tombol Toggle Collapse -->
+      <div class="sb-header h-14 px-4 flex items-center justify-between gap-2 border-b border-white/10 shrink-0">
+        <a href="{{ url_for('index') }}" class="sb-brand-link flex items-center gap-2.5 min-w-0 no-underline">
+          <div class="w-8 h-8 rounded-xl bg-white p-1 flex items-center justify-center shrink-0 shadow-xs">
+            <img src="{{ url_for('static', filename='logo.jpg') }}" alt="Logo ITSB CLEAN"
+              class="w-full h-full object-contain rounded-lg">
           </div>
-          <div class="text-xs leading-none">
-            <span class="font-semibold text-white block">{{ user.nama }}</span>
-            <span class="text-[10px] text-cyan-200 capitalize">{{ user.peran }}</span>
+          <div class="sb-brand-text leading-tight truncate">
+            <span class="font-extrabold tracking-tight text-sm text-white block">ITSB CLEAN</span>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-cyan-300">Kampus ITSB</span>
           </div>
-        </div>
+        </a>
 
-        <form method="post" action="{{ url_for('logout') }}" class="m-0">
-          <input type="hidden" name="_csrf" value="{{ csrf_token }}">
-          <button type="submit"
-            class="nav-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-500/20 hover:bg-rose-500 text-rose-100 hover:text-white border border-rose-300/30 transition">
-            Keluar
-          </button>
-        </form>
-
-        <!-- Tombol Menu Mobile (HP) -->
-        <button type="button" onclick="document.getElementById('mobile-menu').classList.toggle('hidden')"
-          aria-label="Buka menu" class="nav-btn md:hidden p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white">
+        <button type="button" onclick="toggleGeminiSidebar()" title="Ciutkan / Lebarkan Sidebar"
+          aria-label="Ciutkan atau lebarkan sidebar"
+          class="nav-btn p-2 rounded-xl text-slate-300 hover:text-white hover:bg-white/10 transition cursor-pointer shrink-0">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"
             stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            <rect x="3" y="4" width="18" height="16" rx="3" />
+            <line x1="9" y1="4" x2="9" y2="20" />
           </svg>
         </button>
       </div>
-      {% endif %}
-    </div>
 
-    <!-- Mobile Dropdown Navigation -->
-    {% if user %}
-    <div id="mobile-menu" class="hidden md:hidden bg-[#073E50] border-t border-white/10 px-4 py-3 space-y-1.5">
-      <div class="px-3 py-2 mb-2 rounded-xl bg-white/5 flex items-center justify-between text-xs">
-        <span class="font-bold text-white">{{ user.nama }}</span>
-        <span class="px-2 py-0.5 rounded-full bg-cyan-400/20 text-cyan-200 capitalize">{{ user.peran }}</span>
+      <!-- Area Menu Scrollable -->
+      <div class="sb-scroll flex-1 overflow-y-auto px-3 py-3.5 space-y-4">
+
+        {% if user.peran == 'supervisor' %}
+        <div class="space-y-1">
+          <div class="sb-section px-3 pb-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+            Command Center
+          </div>
+
+          <a href="{{ url_for('dashboard') }}" title="Dashboard Monitoring"
+            class="sb-link flex items-center gap-3 px-3.5 py-2.5 rounded-full text-xs font-bold transition no-underline {{ 'bg-[#0B6B88] text-white shadow-xs' if ep == 'dashboard' else 'text-slate-300 hover:bg-white/10 hover:text-white' }}">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24"
+              stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+            </svg>
+            <span class="sb-text truncate">Dashboard Monitoring</span>
+          </a>
+
+          <a href="{{ url_for('daftar_request_spv') }}" title="Permintaan Klien"
+            class="sb-link flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-full text-xs font-bold transition no-underline {{ 'bg-[#0B6B88] text-white shadow-xs' if ep == 'daftar_request_spv' else 'text-slate-300 hover:bg-white/10 hover:text-white' }}">
+            <span class="flex items-center gap-3 min-w-0">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24"
+                stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+              </svg>
+              <span class="sb-text truncate">Permintaan Klien</span>
+            </span>
+            {% if pending_requests is defined and pending_requests %}
+            <span class="sb-badge-pill px-2 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-extrabold">
+              {{ pending_requests }}
+            </span>
+            {% endif %}
+          </a>
+        </div>
+
+        <div class="space-y-1 pt-2 border-t border-white/10">
+          <div class="sb-section px-3 pb-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+            Operasional &amp; Master
+          </div>
+
+          <a href="{{ url_for('penugasan') }}" title="Penugasan OB"
+            class="sb-link flex items-center gap-3 px-3.5 py-2.5 rounded-full text-xs font-bold transition no-underline {{ 'bg-[#0B6B88] text-white shadow-xs' if ep == 'penugasan' else 'text-slate-300 hover:bg-white/10 hover:text-white' }}">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24"
+              stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+            </svg>
+            <span class="sb-text truncate">Penugasan OB</span>
+          </a>
+
+          <a href="{{ url_for('kelola_template') }}" title="Master Checklist"
+            class="sb-link flex items-center gap-3 px-3.5 py-2.5 rounded-full text-xs font-bold transition no-underline {{ 'bg-[#0B6B88] text-white shadow-xs' if ep == 'kelola_template' else 'text-slate-300 hover:bg-white/10 hover:text-white' }}">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24"
+              stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+            </svg>
+            <span class="sb-text truncate">Master Checklist</span>
+          </a>
+
+          <a href="{{ url_for('kelola_pengguna') }}" title="Kelola Pengguna"
+            class="sb-link flex items-center gap-3 px-3.5 py-2.5 rounded-full text-xs font-bold transition no-underline {{ 'bg-[#0B6B88] text-white shadow-xs' if ep == 'kelola_pengguna' else 'text-slate-300 hover:bg-white/10 hover:text-white' }}">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24"
+              stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+            </svg>
+            <span class="sb-text truncate">Kelola Pengguna</span>
+          </a>
+        </div>
+
+        {% elif user.peran == 'client' %}
+        <div class="space-y-1">
+          <div class="sb-section px-3 pb-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+            Helpdesk Layanan
+          </div>
+
+          <a href="{{ url_for('client_overview') }}" title="Permintaan Saya"
+            class="sb-link flex items-center gap-3 px-3.5 py-2.5 rounded-full text-xs font-bold transition no-underline {{ 'bg-[#0B6B88] text-white shadow-xs' if ep == 'client_overview' else 'text-slate-300 hover:bg-white/10 hover:text-white' }}">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24"
+              stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+            </svg>
+            <span class="sb-text truncate">Permintaan Saya</span>
+          </a>
+
+          <a href="{{ url_for('client_ruangan') }}" title="Status Ruangan"
+            class="sb-link flex items-center gap-3 px-3.5 py-2.5 rounded-full text-xs font-bold transition no-underline {{ 'bg-[#0B6B88] text-white shadow-xs' if ep == 'client_ruangan' else 'text-slate-300 hover:bg-white/10 hover:text-white' }}">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24"
+              stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+            </svg>
+            <span class="sb-text truncate">Status Kebersihan Ruangan</span>
+          </a>
+        </div>
+
+        {% else %}
+        <div class="space-y-1">
+          <div class="sb-section px-3 pb-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+            Operasional Lapangan
+          </div>
+
+          <a href="{{ url_for('hari_ini_ob') }}" title="Tugas Hari Ini"
+            class="sb-link flex items-center gap-3 px-3.5 py-2.5 rounded-full text-xs font-bold transition no-underline {{ 'bg-[#0B6B88] text-white shadow-xs' if ep in ['hari_ini_ob', 'laporan'] else 'text-slate-300 hover:bg-white/10 hover:text-white' }}">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24"
+              stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+            </svg>
+            <span class="sb-text truncate">Tugas Hari Ini</span>
+          </a>
+        </div>
+        {% endif %}
+
+        {% block sidebar_extra %}{% endblock %}
+
+        <div class="space-y-1 pt-2 border-t border-white/10">
+          <div class="sb-section px-3 pb-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+            Pengaturan &amp; Bantuan
+          </div>
+
+          <a href="{{ url_for('panduan') }}" title="Panduan Penggunaan"
+            class="sb-link flex items-center gap-3 px-3.5 py-2.5 rounded-full text-xs font-bold transition no-underline {{ 'bg-[#0B6B88] text-white shadow-xs' if ep == 'panduan' else 'text-slate-300 hover:bg-white/10 hover:text-white' }}">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24"
+              stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+            </svg>
+            <span class="sb-text truncate">Panduan Penggunaan</span>
+          </a>
+
+          <a href="{{ url_for('ganti_password') }}" title="Ganti Password"
+            class="sb-link flex items-center gap-3 px-3.5 py-2.5 rounded-full text-xs font-bold transition no-underline {{ 'bg-[#0B6B88] text-white shadow-xs' if ep == 'ganti_password' else 'text-slate-300 hover:bg-white/10 hover:text-white' }}">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24"
+              stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+            </svg>
+            <span class="sb-text truncate">Ganti Password</span>
+          </a>
+        </div>
       </div>
-      {% set ep = request.endpoint %}
-      {% if user.peran == 'supervisor' %}
-      <a href="{{ url_for('dashboard') }}"
-        class="block px-3 py-2 rounded-xl text-sm font-semibold {{ 'bg-white text-[#0B6B88]' if ep == 'dashboard' else 'text-cyan-50' }}">Dashboard</a>
-      <a href="{{ url_for('penugasan') }}"
-        class="block px-3 py-2 rounded-xl text-sm font-semibold {{ 'bg-white text-[#0B6B88]' if ep == 'penugasan' else 'text-cyan-50' }}">Penugasan</a>
-      <a href="{{ url_for('kelola_template') }}"
-        class="block px-3 py-2 rounded-xl text-sm font-semibold {{ 'bg-white text-[#0B6B88]' if ep == 'kelola_template' else 'text-cyan-50' }}">Checklist</a>
-      <a href="{{ url_for('kelola_pengguna') }}"
-        class="block px-3 py-2 rounded-xl text-sm font-semibold {{ 'bg-white text-[#0B6B88]' if ep == 'kelola_pengguna' else 'text-cyan-50' }}">Pengguna</a>
-      <a href="{{ url_for('daftar_request_spv') }}"
-        class="block px-3 py-2 rounded-xl text-sm font-semibold {{ 'bg-white text-[#0B6B88]' if ep == 'daftar_request_spv' else 'text-cyan-50' }}">Permintaan
-        Klien</a>
-      {% elif user.peran == 'client' %}
-      <a href="{{ url_for('client_overview') }}"
-        class="block px-3 py-2 rounded-xl text-sm font-semibold {{ 'bg-white text-[#0B6B88]' if ep == 'client_overview' else 'text-cyan-50' }}">Permintaan
-        Saya</a>
-      <a href="{{ url_for('client_ruangan') }}"
-        class="block px-3 py-2 rounded-xl text-sm font-semibold {{ 'bg-white text-[#0B6B88]' if ep == 'client_ruangan' else 'text-cyan-50' }}">Status
-        Ruangan</a>
-      {% else %}
-      <a href="{{ url_for('hari_ini_ob') }}"
-        class="block px-3 py-2 rounded-xl text-sm font-semibold {{ 'bg-white text-[#0B6B88]' if ep == 'hari_ini_ob' else 'text-cyan-50' }}">Tugas
-        Hari Ini</a>
-      {% endif %}
-      <a href="{{ url_for('ganti_password') }}"
-        class="block px-3 py-2 rounded-xl text-sm font-semibold {{ 'bg-white text-[#0B6B88]' if ep == 'ganti_password' else 'text-cyan-50' }}">Ganti
-        Password</a>
-    </div>
-    {% endif %}
-  </header>
 
-  <!-- ================= KONTEN UTAMA ================= -->
-  <main>
-    {% for kategori, pesan in get_flashed_messages(with_categories=true) %}
-    <div
-      class="mb-5 p-4 rounded-xl text-sm font-medium border flex items-center gap-2.5
-        {{ 'bg-emerald-50 text-emerald-800 border-emerald-200' if kategori in ['success', 'ok'] else 'bg-rose-50 text-rose-800 border-rose-200' if kategori in ['error', 'danger'] else 'bg-sky-50 text-sky-800 border-sky-200' }}">
-      <span
-        class="w-2 h-2 rounded-full shrink-0 {{ 'bg-emerald-500' if kategori in ['success', 'ok'] else 'bg-rose-500' if kategori in ['error', 'danger'] else 'bg-sky-500' }}"></span>
-      <span>{{ pesan }}</span>
-    </div>
-    {% endfor %}
+      <!-- Footer Profil ala Gemini -->
+      <div class="p-3 border-t border-white/10 shrink-0">
+        <div class="sb-footer-card flex items-center justify-between gap-2.5 px-3 py-2 rounded-2xl bg-white/5">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span
+              class="w-8 h-8 rounded-full bg-[#0B6B88] text-white font-extrabold text-xs flex items-center justify-center uppercase shrink-0">
+              {{ user.nama[0] if user.nama else 'U' }}
+            </span>
+            <div class="sb-text leading-tight truncate">
+              <div class="text-xs font-bold text-white truncate">{{ user.nama }}</div>
+              <div class="text-[10px] font-semibold text-cyan-300 capitalize">{{ user.peran }}</div>
+            </div>
+          </div>
 
-    {% block isi %}{% endblock %}
+          <form method="post" action="{{ url_for('logout') }}" class="sb-text m-0 shrink-0">
+            <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+            <button type="submit" title="Keluar"
+              class="nav-btn p-1.5 rounded-lg text-slate-300 hover:text-rose-300 hover:bg-rose-500/20 transition cursor-pointer">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24"
+                stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+              </svg>
+            </button>
+          </form>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ================= KANAN: TOPBAR KOMPAK + KANVAS KONTEN ================= -->
+    <div class="flex-1 flex flex-col min-w-0 {{ 'pb-20 lg:pb-6' if is_ob_field else 'pb-6' }}">
+
+      <!-- Topbar -->
+      <header
+        class="sticky top-0 z-30 h-14 bg-white/95 backdrop-blur border-b border-slate-200 px-4 lg:px-6 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <a href="{{ url_for('index') }}" class="flex lg:hidden items-center gap-2 shrink-0 no-underline">
+            <div class="w-8 h-8 rounded-xl bg-[#0A2540] p-1 flex items-center justify-center">
+              <img src="{{ url_for('static', filename='logo.jpg') }}" alt="Logo"
+                class="w-full h-full object-contain rounded-lg bg-white">
+            </div>
+            <span class="font-extrabold text-sm text-[#0A2540]">ITSB CLEAN</span>
+          </a>
+
+          {% block topbar_left %}
+          <div class="hidden sm:flex items-center gap-2 text-xs font-semibold text-slate-500 truncate">
+            <span class="text-[#0A2540] font-extrabold">ITSB Clean</span>
+            <span>/</span>
+            <span class="text-slate-700 font-bold truncate">{{ self.title() }}</span>
+          </div>
+          {% endblock %}
+        </div>
+
+        <div class="flex items-center gap-2.5 shrink-0">
+          {% block topbar_right %}{% endblock %}
+
+          <form method="post" action="{{ url_for('logout') }}" class="m-0 lg:hidden">
+            <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+            <button type="submit"
+              class="nav-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 cursor-pointer">
+              Keluar
+            </button>
+          </form>
+
+          <button type="button" onclick="document.getElementById('mobile-drawer').classList.toggle('hidden')"
+            aria-label="Menu"
+            class="nav-btn lg:hidden p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 cursor-pointer">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24"
+              stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Mobile Drawer -->
+      <div id="mobile-drawer"
+        class="hidden lg:hidden bg-[#0A2540] text-white px-4 py-3 space-y-1.5 border-b border-slate-800">
+        {% if user.peran == 'supervisor' %}
+        <a href="{{ url_for('dashboard') }}"
+          class="block px-3 py-2 rounded-xl text-xs font-bold {{ 'bg-[#0B6B88]' if ep == 'dashboard' else 'text-slate-300' }}">Dashboard
+          Monitoring</a>
+        <a href="{{ url_for('daftar_request_spv') }}"
+          class="block px-3 py-2 rounded-xl text-xs font-bold {{ 'bg-[#0B6B88]' if ep == 'daftar_request_spv' else 'text-slate-300' }}">Permintaan
+          Klien</a>
+        <a href="{{ url_for('penugasan') }}"
+          class="block px-3 py-2 rounded-xl text-xs font-bold {{ 'bg-[#0B6B88]' if ep == 'penugasan' else 'text-slate-300' }}">Penugasan
+          OB</a>
+        <a href="{{ url_for('kelola_template') }}"
+          class="block px-3 py-2 rounded-xl text-xs font-bold {{ 'bg-[#0B6B88]' if ep == 'kelola_template' else 'text-slate-300' }}">Master
+          Checklist</a>
+        <a href="{{ url_for('kelola_pengguna') }}"
+          class="block px-3 py-2 rounded-xl text-xs font-bold {{ 'bg-[#0B6B88]' if ep == 'kelola_pengguna' else 'text-slate-300' }}">Kelola
+          Pengguna</a>
+        {% elif user.peran == 'client' %}
+        <a href="{{ url_for('client_overview') }}"
+          class="block px-3 py-2 rounded-xl text-xs font-bold {{ 'bg-[#0B6B88]' if ep == 'client_overview' else 'text-slate-300' }}">Permintaan
+          Saya</a>
+        <a href="{{ url_for('client_ruangan') }}"
+          class="block px-3 py-2 rounded-xl text-xs font-bold {{ 'bg-[#0B6B88]' if ep == 'client_ruangan' else 'text-slate-300' }}">Status
+          Ruangan</a>
+        {% else %}
+        <a href="{{ url_for('hari_ini_ob') }}"
+          class="block px-3 py-2 rounded-xl text-xs font-bold {{ 'bg-[#0B6B88]' if ep == 'hari_ini_ob' else 'text-slate-300' }}">Tugas
+          Hari Ini</a>
+        {% endif %}
+        <a href="{{ url_for('panduan') }}"
+          class="block px-3 py-2 rounded-xl text-xs font-bold {{ 'bg-[#0B6B88]' if ep == 'panduan' else 'text-slate-300' }}">Panduan
+          Penggunaan</a>
+        <a href="{{ url_for('ganti_password') }}"
+          class="block px-3 py-2 rounded-xl text-xs font-bold {{ 'bg-[#0B6B88]' if ep == 'ganti_password' else 'text-slate-300' }}">Ganti
+          Password</a>
+      </div>
+
+      <!-- Main Content -->
+      <main class="ws-main px-4 sm:px-6 pt-4 pb-6 space-y-4">
+        {% for kategori, pesan in get_flashed_messages(with_categories=true) %}
+        <div
+          class="p-3.5 rounded-xl text-xs font-bold border flex items-center gap-2.5 {{ 'bg-emerald-50 text-emerald-800 border-emerald-200' if kategori in ['success', 'ok'] else 'bg-rose-50 text-rose-800 border-rose-200' if kategori in ['error', 'danger'] else 'bg-sky-50 text-sky-800 border-sky-200' }}">
+          <span
+            class="w-2 h-2 rounded-full shrink-0 {{ 'bg-emerald-500' if kategori in ['success', 'ok'] else 'bg-rose-500' if kategori in ['error', 'danger'] else 'bg-sky-500' }}"></span>
+          <span>{{ pesan }}</span>
+        </div>
+        {% endfor %}
+
+        {% block isi %}{% endblock %}
+      </main>
+    </div>
+
+  </div>
+
+  {% else %}
+  <!-- Halaman Login (Tanpa Sidebar) -->
+  <main class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-md space-y-4">
+      {% for kategori, pesan in get_flashed_messages(with_categories=true) %}
+      <div
+        class="p-3.5 rounded-xl text-xs font-bold border {{ 'bg-emerald-50 text-emerald-800 border-emerald-200' if kategori in ['success', 'ok'] else 'bg-rose-50 text-rose-800 border-rose-200' }}">
+        {{ pesan }}
+      </div>
+      {% endfor %}
+      {% block isi_guest %}{% endblock %}
+    </div>
   </main>
-  <!-- ================= GLOBAL CUSTOM DROPDOWN UPGRADER (IMMUNE PORTAL) ================= -->
+  {% endif %}
+
+  <!-- Script Toggle Sidebar + Simpan State -->
+  <script>
+    function toggleGeminiSidebar() {
+      const sb = document.getElementById("appSidebar");
+      if (!sb) return;
+      sb.classList.toggle("is-collapsed");
+      localStorage.setItem("itsb_sb_collapsed", sb.classList.contains("is-collapsed") ? "1" : "0");
+    }
+
+    (function () {
+      const sb = document.getElementById("appSidebar");
+      if (sb && localStorage.getItem("itsb_sb_collapsed") === "1") {
+        sb.classList.add("is-collapsed");
+      }
+    })();
+  </script>
+
+  <!-- ================= GLOBAL CUSTOM DROPDOWN UPGRADER ================= -->
   <script>
     (function () {
       let activeMenu = null;
@@ -305,59 +435,48 @@
 
       function positionMenu(trigger, menu) {
         const rect = trigger.getBoundingClientRect();
-        const menuWidth = Math.max(Math.round(rect.width), 160);
+        const menuWidth = Math.max(Math.round(rect.width), 170);
 
         menu.style.setProperty("position", "fixed", "important");
         menu.style.setProperty("width", menuWidth + "px", "important");
         menu.style.setProperty("min-width", menuWidth + "px", "important");
-        menu.style.setProperty("max-width", "280px", "important");
+        menu.style.setProperty("max-width", "320px", "important");
         menu.style.setProperty("top", "0px", "important");
         menu.style.setProperty("left", "0px", "important");
         menu.style.setProperty("display", "block", "important");
 
-        // Deteksi otomatis jika body/html punya transform yang menggeser posisi fixed
         const originRect = menu.getBoundingClientRect();
-        const offsetX = originRect.left;
-        const offsetY = originRect.top;
-
-        const menuHeight = menu.offsetHeight || 200;
-        let top = Math.round(rect.bottom + 6 - offsetY);
-        let left = Math.round(rect.left - offsetX);
+        const menuHeight = menu.offsetHeight || 220;
+        let top = Math.round(rect.bottom + 6 - originRect.top);
+        let left = Math.round(rect.left - originRect.left);
 
         if (rect.bottom + 6 + menuHeight > window.innerHeight - 12 && rect.top - menuHeight - 6 > 12) {
-          top = Math.round(rect.top - menuHeight - 6 - offsetY);
+          top = Math.round(rect.top - menuHeight - 6 - originRect.top);
         }
         if (rect.left + menuWidth > window.innerWidth - 12) {
-          left = Math.max(12, Math.round(rect.right - menuWidth - offsetX));
+          left = Math.max(12, Math.round(rect.right - menuWidth - originRect.left));
         }
 
         menu.style.setProperty("top", top + "px", "important");
-        menu.style.setProperty("bottom", "auto", "important");
         menu.style.setProperty("left", left + "px", "important");
-        menu.style.setProperty("right", "auto", "important");
       }
 
       function enhanceSelect(select) {
         if (select.dataset.customized === "true" || select.multiple) return;
         select.dataset.customized = "true";
-
         select.style.setProperty("display", "none", "important");
 
-        // Pakai custom tag <itsb-dd-wrap> & <itsb-dd-menu> agar kebal dari CSS global div
         const wrapper = document.createElement("itsb-dd-wrap");
         wrapper.style.cssText = "display: inline-block; width: 100%; vertical-align: middle;";
-        if (select.classList.contains("sm:w-36")) {
-          wrapper.style.width = "145px";
-        }
 
         const trigger = document.createElement("itsb-dd-trigger");
         trigger.setAttribute("role", "button");
         trigger.setAttribute("tabindex", "0");
         trigger.className =
-          "cursor-pointer select-none flex items-center justify-between gap-2.5 w-full bg-slate-50 hover:bg-slate-100 text-slate-800 border border-slate-200 px-3.5 py-2 rounded-xl text-xs font-bold transition";
+          "cursor-pointer select-none flex items-center justify-between gap-2.5 w-full bg-slate-50 hover:bg-slate-100 text-slate-800 border border-slate-200 px-3.5 py-2.5 rounded-xl text-xs font-bold transition";
 
         const labelSpan = document.createElement("span");
-        labelSpan.className = "truncate capitalize";
+        labelSpan.className = "truncate";
 
         const chevron = document.createElementNS("http://www.w3.org/2000/svg", "svg");
         chevron.setAttribute("viewBox", "0 0 24 24");
@@ -372,50 +491,64 @@
 
         const menu = document.createElement("itsb-dd-menu");
         menu.style.cssText =
-          "display: none; position: fixed; max-height: 240px; overflow-y: auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 12px 28px -4px rgba(15, 23, 42, 0.16); padding: 6px 0; z-index: 99999; font-family: inherit;";
+          "display: none; position: fixed; max-height: 260px; overflow-y: auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 12px 28px -4px rgba(15, 23, 42, 0.16); padding: 6px 0; z-index: 99999; font-family: inherit;";
         document.body.appendChild(menu);
+
+        function appendOptionRow(opt) {
+          const idx = Array.from(select.options).indexOf(opt);
+          const isSelected = idx === select.selectedIndex;
+          const item = document.createElement("itsb-dd-item");
+          item.className =
+            "cursor-pointer select-none flex items-center justify-between gap-3 px-3.5 py-2 text-xs transition " +
+            (isSelected
+              ? "font-bold text-[#0B6B88] bg-cyan-50/80 hover:bg-cyan-50"
+              : "font-semibold text-slate-700 hover:bg-slate-100 hover:text-slate-900");
+
+          const text = document.createElement("span");
+          text.className = "truncate";
+          text.textContent = opt.text;
+
+          const check = document.createElement("span");
+          check.textContent = "✓";
+          check.className = "text-[#0B6B88] font-extrabold shrink-0 " + (isSelected ? "" : "invisible");
+
+          item.appendChild(text);
+          item.appendChild(check);
+
+          item.addEventListener("click", function (e) {
+            e.stopPropagation();
+            select.selectedIndex = idx;
+            renderOptions();
+            closeActiveMenu();
+            select.dispatchEvent(new Event("change", { bubbles: true }));
+          });
+
+          menu.appendChild(item);
+        }
 
         function renderOptions() {
           menu.innerHTML = "";
           const selectedOpt = select.options[select.selectedIndex];
           labelSpan.textContent = selectedOpt ? selectedOpt.text : "Pilih...";
 
-          if (selectedOpt && selectedOpt.value === "" && selectedOpt.text.includes("Belum")) {
-            labelSpan.style.color = "#e11d48";
-          } else {
-            labelSpan.style.color = "";
-          }
-
-          Array.from(select.options).forEach((opt, idx) => {
-            const isSelected = idx === select.selectedIndex;
-            const item = document.createElement("itsb-dd-item");
-            item.className =
-              "cursor-pointer select-none flex items-center justify-between gap-3 px-3.5 py-2 text-xs capitalize transition " +
-              (isSelected
-                ? "font-bold text-[#0B6B88] bg-cyan-50/80 hover:bg-cyan-50"
-                : "font-semibold text-slate-700 hover:bg-slate-100 hover:text-slate-900");
-
-            const text = document.createElement("span");
-            text.className = "truncate";
-            text.textContent = opt.text;
-
-            const check = document.createElement("span");
-            check.textContent = "✓";
-            check.className = "text-[#0B6B88] font-extrabold shrink-0 " + (isSelected ? "" : "invisible");
-
-            item.appendChild(text);
-            item.appendChild(check);
-
-            item.addEventListener("click", function (e) {
-              e.stopPropagation();
-              select.selectedIndex = idx;
-              renderOptions();
-              closeActiveMenu();
-              select.dispatchEvent(new Event("change", { bubbles: true }));
+          const groups = select.querySelectorAll("optgroup");
+          if (groups.length > 0) {
+            Array.from(select.children).forEach(child => {
+              if (child.tagName === "OPTION") {
+                appendOptionRow(child);
+              } else if (child.tagName === "OPTGROUP") {
+                const gh = document.createElement("div");
+                gh.className = "px-3.5 pt-2.5 pb-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400";
+                gh.textContent = child.label;
+                menu.appendChild(gh);
+                Array.from(child.children).forEach(opt => {
+                  if (opt.tagName === "OPTION") appendOptionRow(opt);
+                });
+              }
             });
-
-            menu.appendChild(item);
-          });
+          } else {
+            Array.from(select.options).forEach(opt => appendOptionRow(opt));
+          }
         }
 
         trigger.addEventListener("click", function (e) {
@@ -458,35 +591,26 @@
       }
     })();
   </script>
+
   <!-- ================= GLOBAL BACK-LINK UPGRADER ================= -->
   <script>
     (function () {
       function upgradeBackLinks() {
         document.querySelectorAll("main a").forEach(function (a) {
-          // Lewati jika sudah berupa tombol modern atau sudah diproses
           if (a.dataset.backUpgraded === "true" || a.classList.contains("rounded-xl") || a.classList.contains("btn")) {
             return;
           }
-
           const rawText = a.textContent.trim();
-          // Deteksi link kembali yang diawali karakter panah kiri ← atau kata "Kembali"
           if (rawText.startsWith("←") || /^kembali\b/i.test(rawText)) {
             a.dataset.backUpgraded = "true";
             const cleanLabel = rawText.replace(/^←\s*/, "").trim();
-
             a.className =
-              "group inline-flex items-center gap-2 bg-white hover:bg-slate-50 !text-slate-700 hover:!text-[#0B6B88] border border-slate-200 hover:border-cyan-200 px-3.5 py-2 rounded-xl text-xs font-bold shadow-xs transition-all no-underline";
-
+              "group inline-flex items-center gap-2 bg-white hover:bg-slate-50 !text-slate-700 hover:!text-[#0B6B88] border border-slate-200 hover:border-cyan-200 px-3.5 py-2 rounded-xl text-xs font-bold shadow-2xs transition-all no-underline";
             a.innerHTML =
               '<svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400 group-hover:text-[#0B6B88] transition-transform duration-200 group-hover:-translate-x-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">' +
               '<path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />' +
               '</svg>' +
               '<span>' + cleanLabel + '</span>';
-
-            // Beri jarak bawah yang rapi jika pembungkusnya adalah tag <p> polos
-            if (a.parentElement && a.parentElement.tagName === "P") {
-              a.parentElement.style.marginBottom = "1rem";
-            }
           }
         });
       }
@@ -499,6 +623,7 @@
     })();
   </script>
 
+  {% block bottom_bar %}{% endblock %}
 </body>
 
 </html>

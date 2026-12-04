@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+{% block title %}Panduan Penggunaan — ITSB CLEAN{% endblock %}
+
+{% block topbar_left %}
+<div class="hidden md:flex items-center gap-2 text-xs font-semibold text-slate-500">
+    <span class="text-slate-900 font-extrabold">Panduan Penggunaan</span>
+    <span>&middot;</span>
+    <span class="text-[#0B6B88] font-bold">
+        {% if user.peran == 'supervisor' %}Peran Supervisor
+        {% elif user.peran == 'client' %}Peran Client
+        {% else %}Peran Petugas OB{% endif %}
+    </span>
+</div>
+{% endblock %}
+
+{% block isi %}
+
+{% if user.peran == 'supervisor' %}
+<!-- ==================== KHUSUS POV SUPERVISOR ==================== -->
+<div class="bg-gradient-to-r from-[#0A2540] via-[#0d3559] to-[#0B6B88] rounded-3xl p-5 sm:p-6 text-white shadow-sm">
+    <span
+        class="inline-block px-2.5 py-0.5 rounded-full bg-white/15 text-cyan-200 text-[10px] font-extrabold uppercase tracking-wider mb-2">
+        Panduan Supervisor
+    </span>
+    <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight m-0">Panduan Operasional Supervisor</h1>
+    <p class="text-xs sm:text-sm text-cyan-100/85 m-0 mt-1">
+        Alur pemantauan kebersihan harian, penugasan petugas lapangan, penanganan tiket klien, dan pengelolaan data
+        master.
+    </p>
+</div>
+
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-2.5">
+        <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-[#0B6B88]">1. Command Center</span>
+            <a href="{{ url_for('dashboard') }}"
+                class="text-xs font-bold text-[#0B6B88] hover:underline no-underline">Buka
+                Dashboard</a>
+        </div>
+        <h2 class="text-base font-extrabold text-slate-900 m-0">Monitoring Harian Ruangan</h2>
+        <ul class="text-xs text-slate-600 space-y-1.5 pl-4 m-0 list-disc leading-relaxed">
+            <li>Pilih tanggal laporan dan gunakan kolom pencarian atau filter gedung untuk mengecek status kebersihan
+                tiap
+                ruangan.</li>
+            <li>Perhatikan kartu peringatan di bagian atas untuk segera menindaklanjuti ruangan yang belum mendapat
+                tugas OB.
+            </li>
+        </ul>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-2.5">
+        <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-[#0B6B88]">2. Tiket Masuk</span>
+            <a href="{{ url_for('daftar_request_spv') }}"
+                class="text-xs font-bold text-[#0B6B88] hover:underline no-underline">Buka Permintaan</a>
+        </div>
+        <h2 class="text-base font-extrabold text-slate-900 m-0">Tindak Lanjut Permintaan Klien</h2>
+        <ul class="text-xs text-slate-600 space-y-1.5 pl-4 m-0 list-disc leading-relaxed">
+            <li>Periksa lokasi ruangan, catatan keluhan, serta lampiran foto dari klien.</li>
+            <li>Tugaskan petugas OB ke lokasi tersebut dan isi catatan penyelesaian setelah pekerjaan tuntas.</li>
+        </ul>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-2.5">
+        <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-[#0B6B88]">3. Operasional &amp;
+                Master</span>
+            <a href="{{ url_for('penugasan') }}"
+                class="text-xs font-bold text-[#0B6B88] hover:underline no-underline">Atur
+                Penugasan</a>
+        </div>
+        <h2 class="text-base font-extrabold text-slate-900 m-0">Penugasan OB &amp; Master Checklist</h2>
+        <ul class="text-xs text-slate-600 space-y-1.5 pl-4 m-0 list-disc leading-relaxed">
+            <li>Bagikan jadwal dan tanggung jawab ruangan harian kepada masing-masing petugas OB.</li>
+            <li>Perbarui standar item pemeriksaan kebersihan per area melalui menu <strong>Master Checklist</strong>.
+            </li>
+        </ul>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-2.5">
+        <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-[#0B6B88]">4. Manajemen Akun</span>
+            <a href="{{ url_for('kelola_pengguna') }}"
+                class="text-xs font-bold text-[#0B6B88] hover:underline no-underline">Kelola Pengguna</a>
+        </div>
+        <h2 class="text-base font-extrabold text-slate-900 m-0">Pengelolaan Pengguna &amp; Reset Password</h2>
+        <ul class="text-xs text-slate-600 space-y-1.5 pl-4 m-0 list-disc leading-relaxed">
+            <li>Kelola akun Supervisor, Petugas OB, maupun Client di kampus ITSB.</li>
+            <li>Bantu reset password ke password awal apabila ada pengguna yang lupa kata sandi.</li>
+        </ul>
+    </div>
+</div>
+
+{% elif user.peran == 'client' %}
+<!-- ==================== KHUSUS POV CLIENT ==================== -->
+<div class="bg-gradient-to-r from-[#0A2540] via-[#0d3559] to-[#0B6B88] rounded-3xl p-5 sm:p-6 text-white shadow-sm">
+    <span
+        class="inline-block px-2.5 py-0.5 rounded-full bg-white/15 text-cyan-200 text-[10px] font-extrabold uppercase tracking-wider mb-2">
+        Panduan Layanan Klien
+    </span>
+    <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight m-0">Panduan Penggunaan Helpdesk Kebersihan</h1>
+    <p class="text-xs sm:text-sm text-cyan-100/85 m-0 mt-1">
+        Langkah mudah mengajukan permintaan pembersihan ruangan kampus dan memantau status pengerjaannya.
+    </p>
+</div>
+
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-2">
+        <span class="inline-block px-2.5 py-0.5 rounded-full bg-cyan-50 text-[#0B6B88] text-[10px] font-extrabold">
+            Langkah 1
+        </span>
+        <h2 class="text-base font-extrabold text-slate-900 m-0">Buat Permintaan Pembersihan</h2>
+        <p class="text-xs text-slate-600 leading-relaxed m-0">
+            Buka menu <strong>Permintaan Saya</strong>, pilih ruangan per gedung (atau gunakan tombol <em>Pilih Cepat
+                Area</em>), tulis kebutuhan pembersihan secara spesifik, dan unggah foto kondisi bila ada.
+        </p>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-2">
+        <span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 text-[10px] font-extrabold">
+            Langkah 2
+        </span>
+        <h2 class="text-base font-extrabold text-slate-900 m-0">Pantau Progres Tiket</h2>
+        <p class="text-xs text-slate-600 leading-relaxed m-0">
+            Cek status tiket secara langsung pada <strong>Feed Status Tiket Real-Time</strong> mulai dari tahap
+            <em>Menunggu</em>, <em>Ditugaskan ke OB</em>, hingga <em>Selesai</em>.
+        </p>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-2">
+        <span class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 text-[10px] font-extrabold">
+            Langkah 3
+        </span>
+        <h2 class="text-base font-extrabold text-slate-900 m-0">Cek Status Kebersihan Ruangan</h2>
+        <p class="text-xs text-slate-600 leading-relaxed m-0">
+            Buka menu <strong>Status Kebersihan Ruangan</strong> untuk melihat kondisi kebersihan ruangan di seluruh
+            area
+            kampus sebelum maupun sesudah pembersihan dilakukan.
+        </p>
+    </div>
+</div>
+
+{% else %}
+<!-- ==================== KHUSUS POV PETUGAS OB ==================== -->
+<div class="bg-gradient-to-r from-[#0A2540] via-[#0d3559] to-[#0B6B88] rounded-3xl p-5 sm:p-6 text-white shadow-sm">
+    <span
+        class="inline-block px-2.5 py-0.5 rounded-full bg-white/15 text-cyan-200 text-[10px] font-extrabold uppercase tracking-wider mb-2">
+        Panduan Petugas Lapangan
+    </span>
+    <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight m-0">Panduan Kerja Harian Petugas OB</h1>
+    <p class="text-xs sm:text-sm text-cyan-100/85 m-0 mt-1">
+        Alur pelaksanaan tugas kebersihan harian, pengisian checklist ruangan, dan pelaporan hasil kerja.
+    </p>
+</div>
+
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-2">
+        <span class="inline-block px-2.5 py-0.5 rounded-full bg-cyan-50 text-[#0B6B88] text-[10px] font-extrabold">
+            Langkah 1
+        </span>
+        <h2 class="text-base font-extrabold text-slate-900 m-0">Cek Daftar Tugas Hari Ini</h2>
+        <p class="text-xs text-slate-600 leading-relaxed m-0">
+            Masuk ke menu <strong>Tugas Hari Ini</strong> untuk melihat daftar ruangan yang ditugaskan kepada Anda pada
+            hari
+            berjalan beserta prioritas pengerjaannya.
+        </p>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-2">
+        <span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 text-[10px] font-extrabold">
+            Langkah 2
+        </span>
+        <h2 class="text-base font-extrabold text-slate-900 m-0">Bersihkan Sesuai Checklist</h2>
+        <p class="text-xs text-slate-600 leading-relaxed m-0">
+            Lakukan pembersihan di lokasi ruangan dan centang seluruh poin pekerjaan pada formulir checklist sesuai
+            standar
+            kebersihan ruangan tersebut.
+        </p>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-2">
+        <span class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 text-[10px] font-extrabold">
+            Langkah 3
+        </span>
+        <h2 class="text-base font-extrabold text-slate-900 m-0">Simpan Laporan &amp; Catatan</h2>
+        <p class="text-xs text-slate-600 leading-relaxed m-0">
+            Tambahkan catatan lapangan atau bukti foto apabila diperlukan, lalu kirim laporan agar status ruangan
+            langsung
+            tercatat selesai di dashboard Supervisor.
+        </p>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}

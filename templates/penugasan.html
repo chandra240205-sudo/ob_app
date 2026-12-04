@@ -4,17 +4,18 @@
 
 <!-- Header Halaman -->
 <div class="mb-6">
-  <span class="text-xs font-bold uppercase tracking-wider text-[#0B6B88]">Manajemen Area</span>
+  <span class="text-xs font-bold uppercase tracking-wider text-[#0b6b88]">Manajemen Area</span>
   <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight m-0 mt-0.5">Penugasan Ruangan OB</h1>
-  <p class="text-sm text-slate-500 m-0 mt-1">Tentukan petugas OB penanggung jawab untuk setiap ruangan. Penugasan
-    berlaku tetap sampai diubah.</p>
+  <p class="text-sm text-slate-500 m-0 mt-1">
+    Tentukan petugas OB penanggung jawab untuk setiap ruangan. Penugasan berlaku tetap sampai diubah.
+  </p>
 </div>
 
 <!-- Filter Gedung & Lantai -->
-<div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 mb-5 shadow-sm">
+<div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 mb-5 shadow-xs">
   <form method="get" class="flex flex-wrap items-end gap-3 m-0">
     <div class="flex-1 min-w-[160px]">
-      <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Filter Gedung</label>
+      <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5 !mt-0">Filter Gedung</label>
       <select name="gedung" class="w-full font-semibold text-slate-800">
         <option value="">Semua Gedung</option>
         {% for x in daftar_gedung %}
@@ -24,7 +25,7 @@
     </div>
 
     <div class="flex-1 min-w-[160px]">
-      <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Filter Lantai</label>
+      <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5 !mt-0">Filter Lantai</label>
       <select name="lantai" class="w-full font-semibold text-slate-800">
         <option value="">Semua Lantai</option>
         {% for x in daftar_lantai %}
@@ -46,7 +47,7 @@
 </div>
 
 <!-- Form Penugasan -->
-<form method="post" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+<form method="post" class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
   <input type="hidden" name="_csrf" value="{{ csrf_token }}">
   <input type="hidden" name="gedung" value="{{ gedung }}">
   <input type="hidden" name="lantai" value="{{ lantai }}">
@@ -56,11 +57,14 @@
     class="p-4 sm:p-5 bg-cyan-50/70 border-b border-cyan-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
     <div class="flex items-center gap-2.5">
       <span
-        class="w-8 h-8 rounded-xl bg-[#0B6B88] text-white flex items-center justify-center text-xs font-bold shrink-0">⚡</span>
+        class="w-8 h-8 rounded-xl bg-[#0b6b88] text-white flex items-center justify-center text-xs font-extrabold shrink-0">
+        OB
+      </span>
       <div>
         <div class="text-xs font-extrabold text-slate-900">Pengisian Massal (Cepat)</div>
-        <div class="text-[11px] text-slate-500">Terapkan satu petugas ke seluruh {{ lokasi|length }} ruangan yang tampil
-          di bawah</div>
+        <div class="text-[11px] text-slate-500">
+          Terapkan satu petugas ke seluruh {{ lokasi|length }} ruangan yang tampil di bawah
+        </div>
       </div>
     </div>
 
@@ -72,7 +76,7 @@
         {% endfor %}
       </select>
       <button type="button" class="sec !py-2 !px-3.5 text-xs font-bold !bg-white hover:!bg-slate-100 shrink-0"
-        onclick="document.querySelectorAll('select.p').forEach(s=>s.value=document.getElementById('semua').value)">
+        onclick="terapkanMassal()">
         Terapkan
       </button>
     </div>
@@ -80,7 +84,7 @@
 
   <!-- Tabel Daftar Ruangan -->
   <div class="overflow-x-auto">
-    <table class="!border-0 !rounded-none">
+    <table class="tabel !border-0 !rounded-none">
       <thead>
         <tr>
           <th class="text-left">Nama Ruangan &amp; Area</th>
@@ -117,7 +121,8 @@
         </tr>
         {% else %}
         <tr>
-          <td colspan="3" class="text-center py-10 text-slate-400 text-sm">Tidak ada ruangan yang cocok dengan filter.
+          <td colspan="3" class="text-center py-10 text-slate-400 text-sm">
+            Tidak ada ruangan yang cocok dengan filter.
           </td>
         </tr>
         {% endfor %}
@@ -128,12 +133,23 @@
   <!-- Footer Simpan -->
   <div
     class="p-4 sm:p-5 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-    <span class="text-xs text-slate-500">Menampilkan <strong>{{ lokasi|length }}</strong> ruangan pada filter
-      aktif</span>
-    <button type="submit" class="!py-2.5 !px-6 text-sm font-bold rounded-xl shadow-sm">
+    <span class="text-xs text-slate-500">
+      Menampilkan <strong>{{ lokasi|length }}</strong> ruangan pada filter aktif
+    </span>
+    <button type="submit" class="!py-2.5 !px-6 text-sm font-bold rounded-xl shadow-xs">
       Simpan Penugasan ({{ lokasi|length }} Ruangan)
     </button>
   </div>
 </form>
+
+<script>
+  function terapkanMassal() {
+    const val = document.getElementById('semua').value;
+    document.querySelectorAll('select.p').forEach(s => {
+      s.value = val;
+      s.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+  }
+</script>
 
 {% endblock %}

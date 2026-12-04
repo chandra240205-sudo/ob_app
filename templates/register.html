@@ -1,40 +1,139 @@
-{% extends "base.html" %}
-{% block title %}Daftar Akun{% endblock %}
-{% block isi %}
-<div class="card" style="max-width:400px;margin:32px auto">
-  <div style="text-align:center;margin-bottom:8px">
-    <img src="{{ url_for('static', filename='logo.jpg') }}" alt="Logo" style="width:68px;height:68px;object-fit:cover;border-radius:14px;box-shadow:0 2px 6px rgba(0,0,0,0.15)">
-  </div>
-  <h1 style="text-align:center;margin-top:4px">Daftar Akun Baru</h1>
-  <p class="muted" style="text-align:center;margin-top:-6px;margin-bottom:16px">Buat akun untuk mengakses aplikasi ITSB CLEAN.</p>
-  <form method="post">
-    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
-    
-    <label for="nama">Nama Lengkap</label>
-    <input id="nama" name="nama" required autofocus placeholder="Contoh: Budi Santoso">
-    
-    <label for="username">Username</label>
-    <input id="username" name="username" autocapitalize="none" required placeholder="Contoh: budi">
-    <div class="muted" style="font-size:0.8rem;margin-top:2px">Gunakan huruf kecil atau angka tanpa spasi.</div>
-    
-    <label for="peran_pilihan">Peran / Jabatan</label>
-    <select id="peran_pilihan" name="peran_pilihan">
-      <option value="client">Client (Pengguna Ruangan / Klien)</option>
-      <option value="ob_cleaning">Crew OB (Cleaning)</option>
-      <option value="ob_taman">Gardener (Taman)</option>
-    </select>
-    
-    <label for="password">Password</label>
-    <input id="password" name="password" type="password" required minlength="6" placeholder="Minimal 6 karakter">
-    
-    <label for="konfirmasi_password">Ulangi Password</label>
-    <input id="konfirmasi_password" name="konfirmasi_password" type="password" required minlength="6" placeholder="Ulangi password">
-    
-    <p style="margin-top:20px"><button type="submit" style="width:100%">Daftar Akun</button></p>
-  </form>
-  <div style="margin-top:16px;text-align:center">
-    <p>Sudah punya akun? <a href="{{ url_for('login') }}"><strong>Masuk di sini</strong></a></p>
-  </div>
-</div>
-{% endblock %}
+<!DOCTYPE html>
+<html lang="id">
 
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Daftar Akun — ITSB CLEAN</title>
+  <link rel="icon" type="image/jpeg" href="{{ url_for('static', filename='logo.jpg') }}">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    }
+  </style>
+</head>
+
+<body class="min-h-screen bg-[#f4f7fa] text-slate-800 flex">
+
+  <!-- ================= PANEL KIRI: BRANDING ================= -->
+  <div
+    class="hidden lg:flex lg:w-5/12 bg-gradient-to-br from-[#0a2540] via-[#084c61] to-[#0b6b88] text-white p-12 flex-col justify-between relative overflow-hidden">
+    <div class="absolute -top-24 -left-24 w-96 h-96 bg-cyan-300/15 rounded-full blur-3xl pointer-events-none"></div>
+
+    <div class="relative z-10 flex items-center gap-3">
+      <div class="bg-white p-2 rounded-xl shadow-md">
+        <img src="{{ url_for('static', filename='logo.jpg') }}" alt="Logo ITSB Clean" class="w-8 h-8 object-contain">
+      </div>
+      <span class="text-xl font-extrabold tracking-wide">ITSB CLEAN</span>
+    </div>
+
+    <div class="relative z-10 max-w-sm">
+      <span
+        class="inline-block px-3.5 py-1 text-xs font-bold tracking-wider uppercase bg-white/10 border border-white/20 rounded-full mb-4">
+        Registrasi Akun
+      </span>
+      <h1 class="text-3xl font-extrabold leading-snug mb-3">
+        Bergabung dalam Operasional Kebersihan Kampus.
+      </h1>
+      <p class="text-cyan-100/90 text-sm leading-relaxed">
+        Buat akun untuk mengajukan permintaan layanan ruangan atau menjalankan tugas perawatan area kampus ITSB.
+      </p>
+    </div>
+
+    <div class="relative z-10 text-xs text-cyan-100/80 border-t border-white/15 pt-5">
+      Institut Teknologi Sains Bandung &middot; Deltamas
+    </div>
+  </div>
+
+  <!-- ================= PANEL KANAN: FORM DAFTAR ================= -->
+  <div class="w-full lg:w-7/12 flex items-center justify-center p-5 sm:p-10 overflow-y-auto">
+    <div
+      class="w-full max-w-md bg-white rounded-2xl shadow-xl shadow-slate-200/70 border border-slate-200/80 p-7 sm:p-9">
+
+      <div class="text-center mb-6">
+        <div
+          class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-slate-50 border border-slate-200/80 shadow-xs mb-3">
+          <img src="{{ url_for('static', filename='logo.jpg') }}" alt="Logo" class="w-10 h-10 object-contain">
+        </div>
+        <h2 class="text-2xl font-extrabold text-slate-900">Daftar Akun Baru</h2>
+        <p class="text-sm text-slate-500 mt-1">Buat akun untuk mengakses aplikasi <span
+            class="font-bold text-[#0B6B88]">ITSB CLEAN</span></p>
+      </div>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+      <div class="mb-5 space-y-2">
+        {% for category, message in messages %}
+        <div
+          class="p-3 rounded-xl text-xs font-semibold border
+          {{ 'bg-emerald-50 text-emerald-800 border-emerald-200' if category in ['success', 'ok'] else 'bg-rose-50 text-rose-700 border-rose-200' }}">
+          {{ message }}
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% endwith %}
+
+      <form method="post" class="space-y-4">
+        <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+
+        <div>
+          <label for="nama" class="block text-sm font-bold text-slate-700 mb-1.5">Nama Lengkap</label>
+          <input id="nama" name="nama" required autofocus placeholder="Contoh: Budi Santoso"
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B6B88]/30 focus:border-[#0B6B88] transition">
+        </div>
+
+        <div>
+          <label for="username" class="block text-sm font-bold text-slate-700 mb-1.5">Username</label>
+          <input id="username" name="username" autocapitalize="none" required placeholder="Contoh: budi"
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B6B88]/30 focus:border-[#0B6B88] transition">
+          <p class="text-xs text-slate-400 mt-1 mb-0">Gunakan huruf kecil atau angka tanpa spasi.</p>
+        </div>
+
+        <div>
+          <label for="peran_pilihan" class="block text-sm font-bold text-slate-700 mb-1.5">Peran / Jabatan</label>
+          <select id="peran_pilihan" name="peran_pilihan"
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-800 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#0B6B88]/30 focus:border-[#0B6B88] transition">
+            <option value="client">Client (Pengguna Ruangan / Klien)</option>
+            <option value="ob_cleaning">Crew OB (Cleaning)</option>
+            <option value="ob_taman">Gardener (Taman)</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="password" class="block text-sm font-bold text-slate-700 mb-1.5">Password</label>
+          <input id="password" name="password" type="password" required minlength="6" placeholder="Minimal 6 karakter"
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B6B88]/30 focus:border-[#0B6B88] transition">
+        </div>
+
+        <div>
+          <label for="konfirmasi_password" class="block text-sm font-bold text-slate-700 mb-1.5">Ulangi Password</label>
+          <input id="konfirmasi_password" name="konfirmasi_password" type="password" required minlength="6"
+            placeholder="Ulangi password"
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B6B88]/30 focus:border-[#0B6B88] transition">
+        </div>
+
+        <button type="submit"
+          class="w-full py-3 px-4 bg-[#0B6B88] hover:bg-[#084c61] active:scale-[0.99] text-white font-bold text-sm rounded-xl shadow-md shadow-[#0B6B88]/25 transition cursor-pointer">
+          Daftar Akun
+        </button>
+      </form>
+
+      <div class="mt-6 text-center text-sm text-slate-600">
+        Sudah punya akun?
+        <a href="{{ url_for('login') }}" class="font-bold text-[#0B6B88] hover:underline">
+          Masuk di sini
+        </a>
+      </div>
+
+    </div>
+  </div>
+
+</body>
+
+</html>
