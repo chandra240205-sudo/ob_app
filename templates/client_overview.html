@@ -19,9 +19,13 @@
 
 {% block isi %}
 {% set daftar_ruang = daftar_lokasi if daftar_lokasi is defined else (lokasi if lokasi is defined else []) %}
-{% set cnt_menunggu = daftar_req|selectattr('status', 'equalto', 'menunggu')|list|length %}
-{% set cnt_proses = daftar_req|selectattr('status', 'equalto', 'proses')|list|length %}
-{% set cnt_selesai = daftar_req|selectattr('status', 'equalto', 'selesai')|list|length %}
+{% set riwayat_tiket = riwayat if riwayat is defined else (daftar_req if daftar_req is defined else []) %}
+{% set cnt_menunggu = stats.menunggu if stats is defined and stats.menunggu is defined else
+(riwayat_tiket|selectattr('status', 'equalto', 'menunggu')|list|length) %}
+{% set cnt_proses = stats.proses if stats is defined and stats.proses is defined else
+(riwayat_tiket|selectattr('status', 'equalto', 'proses')|list|length) %}
+{% set cnt_selesai = stats.selesai if stats is defined and stats.selesai is defined else
+(riwayat_tiket|selectattr('status', 'equalto', 'selesai')|list|length) %}
 
 <!-- HERO PORTAL CLIENT + 3 KPI TIKET -->
 <div
@@ -89,7 +93,8 @@
         Pilih ruangan per gedung, tuliskan kebutuhan spesifik, dan lampirkan foto kondisi ruangan bila diperlukan.
       </p>
 
-      <form method="post" action="{{ url_for('client_overview') }}" enctype="multipart/form-data" class="m-0 space-y-4">
+      <form id="formPermintaanClient" method="post" action="{{ url_for('client_overview') }}"
+        enctype="multipart/form-data" class="m-0 space-y-4">
         <input type="hidden" name="_csrf" value="{{ csrf_token }}">
 
         <div>
@@ -133,22 +138,28 @@
           <label id="dropZoneFoto" for="foto_req"
             class="!m-0 flex flex-col items-center justify-center p-4 rounded-2xl border-2 border-dashed border-slate-300 hover:border-[#0B6B88] bg-slate-50/70 hover:bg-cyan-50/40 text-center cursor-pointer transition">
             <span class="text-xs font-bold text-[#0B6B88]">Klik pilih/ambil foto atau seret file ke sini</span>
-            <span class="text-[11px] text-slate-400 mt-0.5">JPG, PNG, WEBP</span>
-            <input id="foto_req" type="file" name="foto" accept="image/*" capture="environment" class="sr-only"
-              onchange="previewFotoClient(this)">
+            <span class="text-[11px] text-slate-400 mt-0.5">JPG, PNG, WEBP &middot; Otomatis dikompres sebelum
+              kirim</span>
+            <input id="foto_req" type="file" name="foto" accept="image/jpeg,image/png,image/webp,image/*"
+              capture="environment" class="sr-only" onchange="tanganiFotoClient(this.files && this.files[0])">
           </label>
+
+          <div id="infoKompresiClient" class="hidden mt-2 text-[11px] font-semibold text-[#084c61]"></div>
+          <div id="errorFotoClient" class="hidden mt-2 text-[11px] font-bold text-rose-600"></div>
 
           <div id="previewBoxClient" class="hidden mt-3 relative inline-block">
             <img id="previewImgClient" src="" alt="Preview foto"
               class="max-h-36 rounded-xl border border-slate-200 object-cover">
-            <button type="button" onclick="resetFotoClient()"
-              class="mt-1.5 text-[11px] font-bold text-rose-600 hover:underline cursor-pointer">
-              Hapus foto terpilih
-            </button>
+            <div>
+              <button type="button" onclick="resetFotoClient()"
+                class="mt-1.5 text-[11px] font-bold text-rose-600 hover:underline cursor-pointer">
+                Hapus foto terpilih
+              </button>
+            </div>
           </div>
         </div>
 
-        <button type="submit" class="w-full !py-3 text-sm font-bold rounded-xl shadow-xs">
+        <button id="btnKirimPermintaan" type="submit" class="w-full !py-3 text-sm font-bold rounded-xl shadow-xs">
           Kirim Permintaan
         </button>
       </form>
@@ -175,11 +186,11 @@
       <div class="flex items-center gap-2.5">
         <h2 class="text-base font-extrabold text-slate-900 m-0">Feed Status Tiket Real-Time</h2>
         <span class="px-2.5 py-0.5 rounded-full bg-slate-200/80 text-slate-700 text-[11px] font-bold">
-          {{ daftar_req|length }} tiket
+          {{ riwayat_tiket|length }} tiket
         </span>
       </div>
 
-      {% if daftar_req %}
+      {% if riwayat_tiket %}
       <div class="flex flex-wrap items-center gap-1.5" id="filterStatusTiket">
         <button type="button" data-filter-status="semua" onclick="filterTiketKlien('semua', this)"
           class="px-3 py-1 rounded-full text-[11px] font-extrabold bg-[#0A2540] text-white transition cursor-pointer">
@@ -201,7 +212,7 @@
       {% endif %}
     </div>
 
-    {% for r in daftar_req %}
+    {% for r in riwayat_tiket %}
     {% set step_num = 3 if r.status == 'selesai' else 2 if r.status == 'proses' else 1 %}
     <div data-tiket-status="{{ r.status }}"
       class="tiket-card bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-3.5">
@@ -308,6 +319,38 @@
 </div>
 
 <script>
+  const MAX_DIM_FOTO = 1280;
+  const MAX_PAYLOAD_BYTES = 3.8 * 1024 * 1024; // aman di bawah batas payload Vercel (~4.5 MB)
+  let sedangKompresFoto = false;
+
+  function formatUkuranKB(bytes) {
+    return `${(bytes / 1024).toFixed(0)} KB`;
+  }
+
+  function tampilErrorFoto(pesan) {
+    const errEl = document.getElementById("errorFotoClient");
+    if (!errEl) return;
+    if (pesan) {
+      errEl.textContent = pesan;
+      errEl.classList.remove("hidden");
+    } else {
+      errEl.textContent = "";
+      errEl.classList.add("hidden");
+    }
+  }
+
+  function tampilInfoKompresi(teks) {
+    const infoEl = document.getElementById("infoKompresiClient");
+    if (!infoEl) return;
+    if (teks) {
+      infoEl.textContent = teks;
+      infoEl.classList.remove("hidden");
+    } else {
+      infoEl.textContent = "";
+      infoEl.classList.add("hidden");
+    }
+  }
+
   function pilihShortcutRuangan(idVal) {
     const sel = document.getElementById("lokasi_id");
     if (!sel) return;
@@ -338,25 +381,141 @@
     }
   }
 
-  function previewFotoClient(input) {
-    const file = input.files && input.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = function (e) {
-      document.getElementById("previewImgClient").src = e.target.result;
-      document.getElementById("previewBoxClient").classList.remove("hidden");
-    };
-    reader.readAsDataURL(file);
+  function kompresGambarKeFile(file) {
+    return new Promise((resolve, reject) => {
+      if (!file.type.startsWith("image/")) {
+        reject(new Error("Berkas harus berupa gambar (JPG, PNG, atau WEBP)."));
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("Gagal membaca berkas gambar."));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error("Format gambar tidak dapat diproses."));
+        img.onload = () => {
+          let { width, height } = img;
+          if (width > MAX_DIM_FOTO || height > MAX_DIM_FOTO) {
+            const ratio = Math.min(MAX_DIM_FOTO / width, MAX_DIM_FOTO / height);
+            width = Math.max(1, Math.round(width * ratio));
+            height = Math.max(1, Math.round(height * ratio));
+          }
+
+          const canvas = document.createElement("canvas");
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext("2d");
+          if (!ctx) {
+            reject(new Error("Browser tidak mendukung kompresi gambar."));
+            return;
+          }
+
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, width, height);
+          ctx.drawImage(img, 0, 0, width, height);
+
+          let quality = 0.82;
+          const cobaBlob = () => {
+            canvas.toBlob((blob) => {
+              if (!blob) {
+                reject(new Error("Gagal mengompres gambar."));
+                return;
+              }
+              if (blob.size > MAX_PAYLOAD_BYTES && quality > 0.5) {
+                quality = Number((quality - 0.12).toFixed(2));
+                cobaBlob();
+                return;
+              }
+              const baseName = (file.name || "foto_ruangan").replace(/\.[^/.]+$/, "");
+              const compressedFile = new File([blob], `${baseName}.jpg`, {
+                type: "image/jpeg",
+                lastModified: Date.now(),
+              });
+              resolve({ file: compressedFile, originalSize: file.size, compressedSize: compressedFile.size });
+            }, "image/jpeg", quality);
+          };
+
+          cobaBlob();
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function tanganiFotoClient(file) {
+    tampilErrorFoto("");
+    if (!file) {
+      resetFotoClient();
+      return;
+    }
+
+    sedangKompresFoto = true;
+    const btnKirim = document.getElementById("btnKirimPermintaan");
+    if (btnKirim) btnKirim.disabled = true;
+    tampilInfoKompresi("Sedang mengompres foto...");
+
+    try {
+      const hasil = await kompresGambarKeFile(file);
+      if (hasil.compressedSize > MAX_PAYLOAD_BYTES) {
+        resetFotoClient();
+        tampilErrorFoto("Ukuran foto masih terlalu besar untuk diunggah. Pilih foto lain dengan resolusi lebih kecil.");
+        return;
+      }
+
+      const inp = document.getElementById("foto_req");
+      if (inp && typeof DataTransfer !== "undefined") {
+        const dt = new DataTransfer();
+        dt.items.add(hasil.file);
+        inp.files = dt.files;
+      }
+
+      const previewReader = new FileReader();
+      previewReader.onload = (e) => {
+        document.getElementById("previewImgClient").src = e.target.result;
+        document.getElementById("previewBoxClient").classList.remove("hidden");
+      };
+      previewReader.readAsDataURL(hasil.file);
+
+      tampilInfoKompresi(
+        `Siap dikirim: ${formatUkuranKB(hasil.compressedSize)} (awal ${formatUkuranKB(hasil.originalSize)})`
+      );
+    } catch (err) {
+      resetFotoClient();
+      tampilErrorFoto(err.message || "Gagal memproses foto.");
+    } finally {
+      sedangKompresFoto = false;
+      if (btnKirim) btnKirim.disabled = false;
+    }
   }
 
   function resetFotoClient() {
     const inp = document.getElementById("foto_req");
     if (inp) inp.value = "";
+    tampilInfoKompresi("");
+    tampilErrorFoto("");
     document.getElementById("previewBoxClient").classList.add("hidden");
     document.getElementById("previewImgClient").src = "";
   }
 
   (function () {
+    const form = document.getElementById("formPermintaanClient");
+    if (form) {
+      form.addEventListener("submit", (e) => {
+        if (sedangKompresFoto) {
+          e.preventDefault();
+          tampilErrorFoto("Tunggu sebentar, foto masih dalam proses kompresi.");
+          return;
+        }
+        const inp = document.getElementById("foto_req");
+        const file = inp && inp.files && inp.files[0];
+        if (file && file.size > MAX_PAYLOAD_BYTES) {
+          e.preventDefault();
+          tampilErrorFoto("Ukuran foto melebihi batas pengiriman server. Silakan pilih foto lain.");
+        }
+      });
+    }
+
     const zone = document.getElementById("dropZoneFoto");
     const inp = document.getElementById("foto_req");
     if (!zone || !inp) return;
@@ -377,8 +536,7 @@
 
     zone.addEventListener("drop", e => {
       if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-        inp.files = e.dataTransfer.files;
-        previewFotoClient(inp);
+        tanganiFotoClient(e.dataTransfer.files[0]);
       }
     });
   })();
