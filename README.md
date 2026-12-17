@@ -120,4 +120,6 @@ Next.js dijalankan dari `frontend/` melalui wrapper `backend/scripts/next-projec
 
 ## Deploy
 
-Gunakan perintah build production dari root proyek (`npm run build`) dan atur variabel environment yang sama pada platform deployment. Pastikan koneksi database dapat dijangkau oleh server aplikasi, schema `ob_app` sudah dimigrasikan, data awal tersedia, dan bucket `request_foto` sudah siap.
+Untuk deploy ke Vercel, atur **Root Directory** proyek menjadi `frontend/` dan pastikan opsi **Include files outside the Root Directory in the Build Step** tetap aktif. Pengaturan ini diperlukan karena aplikasi Next.js berada di `frontend/`, sedangkan Server Actions, koneksi database, migrasi, dan skrip ada di `backend/`.
+
+File [`frontend/vercel.json`](./frontend/vercel.json) memilih framework Next.js serta menjalankan `npm ci` dan `npm run build` dari root repository. Atur variabel environment produksi di Vercel (`DATABASE_URL`, `OB_SECRET`, `SUPABASE_URL`, `SUPABASE_KEY`, dan bila diperlukan `SEED_PASSWORD`). Pastikan database dapat dijangkau oleh deployment, schema `ob_app` sudah dimigrasikan, data awal tersedia, dan bucket `request_foto` sudah siap.
