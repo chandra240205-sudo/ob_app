@@ -9,6 +9,8 @@ venv/
 
 # Python cache
 __pycache__/
+**/__pycache__/
+*.pyc
 *.py[cod]
 *.pyo
 
@@ -20,3 +22,19 @@ instance/
 
 # Uploaded files
 uploads/
+
+# Next.js
+node_modules/
+.next/
+**/node_modules/
+**/.next/
+out/
+next-env.d.ts
+npm-debug.log*
+*.tsbuildinfo
+
+# Local environment files and generated session secrets
+.env.local
+
+# Archived Python environments and runtime data
+_archive_flask/venv-workspace/

@@ -1,0 +1,30 @@
+{
+  "name": "itsb-clean",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "node backend/scripts/next-project.cjs dev",
+    "build": "node backend/scripts/next-project.cjs build",
+    "start": "node backend/scripts/next-project.cjs start",
+    "lint": "tsc --noEmit --project frontend/tsconfig.json",
+    "db:migrate": "node backend/scripts/apply_next_schema.cjs",
+    "db:inspect": "node backend/scripts/inspect_next_schema.cjs",
+    "db:check": "node backend/scripts/check_next_readiness.cjs",
+    "db:ping": "node backend/scripts/ping-db.cjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.49.1",
+    "next": "^15.2.4",
+    "pg": "^8.13.3",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.0.9",
+    "@types/node": "^22.13.8",
+    "@types/react": "^19.0.10",
+    "@types/react-dom": "^19.0.4",
+    "tailwindcss": "^4.0.9",
+    "typescript": "^5.7.3"
+  }
+}
